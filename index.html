@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>자랑스러운 한국인 · Study</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <nav id="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#0047A0"/><path d="M8 32A24 24 0 0 1 56 32A12 12 0 0 1 32 32A12 12 0 0 0 8 32Z" fill="#CD2E3A"/></svg></div>
+      <div><div class="brand-ko">자랑스러운 한국인</div><div class="brand-en">Naturalization interview study</div></div>
+    </div>
+    <div class="nav-label">Learn</div>
+    <a href="#home" data-nav="home" data-ic="home"><span>Home<small>홈</small></span></a>
+    <a href="#lessons" data-nav="lessons" data-ic="book"><span>Lessons<small>단원</small></span></a>
+    <a href="#book" data-nav="book" data-ic="library"><span>Whole book<small>책 전체</small></span></a>
+    <div class="nav-label">Practise</div>
+    <a href="#words" data-nav="words" data-ic="list"><span>Word list<small>단어장</small></span></a>
+    <a href="#cards" data-nav="cards" data-ic="layers"><span>Flashcards<small>플래시카드</small></span><b class="badge" id="due-badge"></b></a>
+    <a href="#quiz" data-nav="quiz" data-ic="check"><span>Quizzes<small>퀴즈</small></span></a>
+    <div class="nav-label">Interview</div>
+    <a href="#interview" data-nav="interview" data-ic="mic"><span>Interview practice<small>면접 연습</small></span></a>
+    <a href="#anthem" data-nav="anthem" data-ic="music"><span>National anthem<small>애국가</small></span></a>
+    <a href="#search" data-nav="search" data-ic="search"><span>Search<small>검색</small></span></a>
+    <div class="spacer"></div>
+    <div class="side-foot">
+      <a href="#settings" data-nav="settings" data-ic="settings"><span>Settings<small>설정</small></span></a>
+      <button class="theme-btn" id="theme-toggle" title="Light / dark mode"></button>
+    </div>
+  </nav>
+  <main id="view"></main>
+</div>
+<div id="toast"></div>
+<script src="data.js"></script>
+<script src="audio-index.js"></script>
+<script src="uz.js"></script>
+<script src="boxes.js"></script>
+<script src="anthem/times.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

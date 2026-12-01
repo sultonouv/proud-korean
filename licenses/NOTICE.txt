@@ -1,0 +1,62 @@
+Proud Korean Study: notice of ownership and terms of use
+=======================================================
+
+ENGLISH
+
+1. Ownership of the book
+This app is an unofficial study aid for the booklet 「자랑스러운 한국인」 (6th edition,
+September 2020), published by the Nationality Division of the Ministry of Justice of
+the Republic of Korea (법무부 국적과). All rights in the book, including its text,
+illustrations and page images, belong to the Ministry of Justice and the other rights
+holders of the book. The same applies to the interviewer training material that the
+interview practice questions are based on.
+
+The makers of this app do not claim ownership of any of that content. This app is not
+made, approved or endorsed by the Ministry of Justice or any other government body.
+
+2. Educational use only
+This app is free. It is for personal, non-commercial, educational use only, to help
+learners study the book and prepare for the Korean naturalization interview.
+Do not sell this app or its contents, and do not use them for any commercial purpose.
+
+3. Study materials made for this app
+The English translations, word list, example sentences, lesson story summaries,
+quizzes, romanization and recorded audio were made for this app to help learners. They
+may contain mistakes. The official book is always the authoritative source.
+
+4. Removal on request
+If you hold rights in any of this content and want it changed or removed, please
+contact the person who shared this app with you, and the content will be removed.
+
+5. Third-party software and fonts
+See the "Licenses" section in the app's Settings and the files in the licenses folder:
+- Electron and Chromium (MIT and the Chromium licenses)
+- Pretendard font (SIL Open Font License 1.1)
+- Gowun Batang font (SIL Open Font License 1.1)
+- CosyVoice3 (Fun-CosyVoice3-0.5B) text-to-speech, used to record the woman's voice
+  (Apache License 2.0)
+- Qwen3-TTS 1.7B text-to-speech, used to record the man's voice (Apache License 2.0)
+- Lucide icons (ISC License)
+
+
+한국어
+
+1. 책의 권리
+이 앱은 법무부 국적과에서 펴낸 「자랑스러운 한국인」(제6판, 2020년 9월)을 공부하기 위한
+비공식 학습 도구입니다. 책의 글, 그림, 페이지 이미지를 포함한 모든 권리는 법무부와 해당
+권리자에게 있습니다. 면접 연습 문항의 바탕이 된 면접관 교육 자료도 마찬가지입니다.
+
+이 앱의 제작자는 이러한 내용에 대한 어떠한 소유권도 주장하지 않습니다. 이 앱은 법무부나
+다른 정부 기관이 만들거나 승인한 것이 아닙니다.
+
+2. 교육 목적으로만 사용
+이 앱은 무료이며, 학습자가 책을 공부하고 귀화 면접을 준비하도록 돕기 위한 개인적·비상업적
+교육 목적으로만 사용할 수 있습니다. 앱이나 그 내용을 판매하거나 상업적으로 이용하지 마십시오.
+
+3. 이 앱을 위해 만든 학습 자료
+영어 번역, 단어장, 예문, 단원 이야기 요약, 퀴즈, 로마자 표기, 음성은 학습을 돕기 위해 이
+앱에서 만든 것으로, 오류가 있을 수 있습니다. 정확한 내용은 항상 공식 책을 기준으로 하십시오.
+
+4. 삭제 요청
+이 내용에 대한 권리를 가진 분이 수정이나 삭제를 원하시면 이 앱을 공유한 사람에게 연락해
+주십시오. 해당 내용을 삭제하겠습니다.
