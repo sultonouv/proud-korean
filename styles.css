@@ -729,8 +729,17 @@ body.hl-off .hl-svg{display:none}
 .flash,.rate button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 @media (hover:none){.rate button:hover{transform:none;box-shadow:var(--shadow-sm)}.rate .again:hover,.rate .hard:hover,.rate .good:hover,.rate .easy:hover{background:var(--panel);border-color:var(--line)}.rate button:active{transform:scale(.97)}}
 
-/* anthem: translation / romanization switches */
-#vs.hide-rom .r{display:none}
-#vs.hide-en .e{filter:blur(6px);cursor:pointer;transition:filter .15s;user-select:none}
-#vs.hide-en .e.show{filter:none}
-@media (hover:hover){#vs.hide-en .e:hover{filter:none}}
+/* anthem: one row per sung phrase, the sung word lights up; translation / romanization switches */
+.verse .phs{margin-top:8px}
+.verse .ph{padding:2px 8px;margin:0 -8px;border-radius:8px;transition:background .2s}
+.verse .ph .k{margin-top:0;line-height:1.5}
+.verse .ph .r{margin-bottom:4px}
+.verse .ph.now{background:var(--red-soft, rgba(205,46,58,.08))}
+.verse .w{transition:color .15s}
+.verse .ph.now .w{opacity:.55}
+.verse .ph.now .w.sung{opacity:1;color:var(--red)}
+.verse .ph.now .r .w.sung{color:var(--blue)}
+#vs.no-rom .verse .r{display:none}
+#vs.no-en .verse .e{filter:blur(6px);cursor:pointer;transition:filter .15s;user-select:none}
+#vs.no-en .verse .e.show{filter:none}
+@media (hover:hover){#vs.no-en .verse .e:hover{filter:none}}

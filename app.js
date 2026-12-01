@@ -24,13 +24,16 @@ const S = Object.assign({
 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 S.settings = Object.assign({ theme: 'light', showEn: true, romanize: true, fontSize: 16, newPerDay: 20, dir: 'ko-en', examDate: '' }, S.settings);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-// Translation language: 'en', 'uz' or 'both'. The book data carries English; window.UZ maps English -> Uzbek.
+// Content translation language: 'en', 'uz', 'vi' or 'zh'. The book data carries English; window.TL (tl/<lang>.js, loaded by i18n.js)
+// maps English -> the chosen language, window.EN_FIX (en-fix.js) corrects English.
 // Applied once at start (changing it reloads the app).
-const TLANG = S.settings.tlang === 'uz' ? 'uz' : 'en';
-const TL_LABEL = { en: 'English', uz: "O'zbekcha", both: "English + O'zbekcha" }[TLANG];
+const TLANG = ['uz', 'vi', 'zh'].includes(S.settings.tlang) ? S.settings.tlang : 'en';
+const TL_LABEL = (window.LANG_NAMES || { en: 'English' })[TLANG] || 'Translation';
 (() => {
-  const UZ = window.UZ || {}; if (TLANG === 'en' || !Object.keys(UZ).length) return;
-  const tr = en => { if (typeof en !== 'string' || !en) return en; const uz = UZ[en.trim()]; if (!uz) return en; if (TLANG === 'uz') return uz; return en + '\u2028' + uz; };
+  const UZ = window.TL || {}, FIX = window.EN_FIX || {};
+  if (TLANG === 'en' ? !Object.keys(FIX).length : !Object.keys(UZ).length) return;
+  // English mode only takes the reviewer's English corrections
+  const tr = en => { if (typeof en !== 'string' || !en) return en; const k = en.trim(); if (TLANG === 'en') return FIX[k] || en; return UZ[k] || FIX[k] || en; };
   const KEYS = /^(en|qen|aen|desc|summary)$/;
   const walk = o => { if (Array.isArray(o)) return o.forEach(walk); if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (KEYS.test(k) && typeof v === 'string') o[k] = tr(v); else if (typeof v === 'object') walk(v); } };
   walk(B);
@@ -124,7 +127,9 @@ const AUDIO = window.AUDIO || {};
 const LEGACY_AUDIO = Object.keys(AUDIO).some(k => k[1] === '|');
 const VOICES = { cosy: 'Woman (CosyVoice3)', qm: 'Man, teacher (Qwen3-TTS)' };
 // 'f' = the learner's chosen voice, 'm' = the interviewer, read by the other voice
-const voiceDir = v => { const main = VOICES[S.settings.voice] ? S.settings.voice : 'cosy'; return v === 'm' ? (main === 'cosy' ? 'qm' : 'cosy') : main; };
+// voices actually shipped in this build (audio-index.js sets window.AUDIO_VOICES); with one voice it reads everything
+const HAVE_VOICES = (window.AUDIO_VOICES || Object.keys(VOICES)).filter(v => VOICES[v]);
+const voiceDir = v => { if (HAVE_VOICES.length === 1) return HAVE_VOICES[0]; const main = VOICES[S.settings.voice] ? S.settings.voice : 'cosy'; return v === 'm' ? (main === 'cosy' ? 'qm' : 'cosy') : main; };
 const player = new Audio(); player.preload = 'auto';
 let playToken = 0, koVoice = null;
 function pickVoice() { const vs = speechSynthesis.getVoices(); koVoice = vs.find(v => /ko[-_]KR/i.test(v.lang)) || vs.find(v => /^ko/i.test(v.lang)) || null; }
@@ -450,7 +455,7 @@ routes.lesson = (v, n, p) => {
     const lines = P ? P.lines : [];
     ts.className = 'text-scroll' + (S.settings.showEn ? '' : ' hide-en');
     ts.innerHTML = `<div class="toolbar"><button class="btn small primary" id="readall">${ic('play')} Read aloud</button>
-      <label class="switch"><input type="checkbox" id="showEn" ${S.settings.showEn ? 'checked' : ''}> ${TLANG === 'en' ? 'English' : TLANG === 'uz' ? "O'zbekcha" : 'Translation'}</label>
+      <label class="switch"><input type="checkbox" id="showEn" ${S.settings.showEn ? 'checked' : ''}> ${TL_LABEL}</label>
       <label class="switch"><input type="checkbox" id="rom" ${S.settings.romanize ? 'checked' : ''}> <span class="long">Romanization</span><span class="short">Rom.</span></label>
       <span style="flex:1"></span><span class="pgctl"><span class="pill">Page ${curPage}</span><button class="btn icon small" id="pp" title="Previous page">${ic('left')}</button><button class="btn icon small" id="np" title="Next page">${ic('right')}</button></span></div>
       ${lines.length ? lines.map(lineHTML).join('') : '<div class="empty">This page has no text (picture or blank page).</div>'}
@@ -495,7 +500,7 @@ const wordMap = new Map(B.words.map(w => [w.ko, w]));
 function wordTable(list, opts = {}) {
   if (!list.length) return '<div class="empty">No words match.</div>';
   const hl = opts.hl ? (s => esc(s).replace(new RegExp(opts.hl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => `<mark>${m}</mark>`)) : esc;
-  return `<table class="word-table"><thead><tr><th class="th-star"></th><th>Korean</th><th>Romanization</th><th>${TLANG === 'en' ? 'English' : TLANG === 'uz' ? "O'zbekcha" : 'Translation'}</th>${opts.lessons ? '<th>Lesson</th>' : ''}<th>Status</th><th></th></tr></thead><tbody>
+  return `<table class="word-table"><thead><tr><th class="th-star"></th><th>Korean</th><th>Romanization</th><th>${TL_LABEL}</th>${opts.lessons ? '<th>Lesson</th>' : ''}<th>Status</th><th></th></tr></thead><tbody>
     ${list.map(w => `<tr data-ko="${esc(w.ko)}"><td><button class="star ${S.starred[w.ko] ? 'on' : ''}" title="Star this word">${ic('star')}</button></td><td class="k">${w.key ? '<span class="keydot" title="key word"></span>' : ''}${hl(w.ko)}<div class="rom-sub">${esc(romanize(w.ko))}</div></td><td class="rom">${esc(romanize(w.ko))}</td><td>${hl(w.en)}</td>${opts.lessons ? `<td>${(w.lessons || []).map(n => `<a href="#lesson/${n}" class="pill">${n === 0 ? 'Intro' : 'L' + n}</a>`).join(' ')}</td>` : ''}<td>${levelPill(w.ko)}</td><td class="act">${w.ex ? `<button class="ex-hint" title="Show an example sentence" aria-label="Show an example sentence">${ic('chev')}</button>` : ''}${pb(w.ko)}</td></tr>`).join('')}
   </tbody></table>`;
 }
@@ -807,49 +812,76 @@ function mockInterview(v) {
 }
 
 /* ---------- ANTHEM ---------- */
+// each verse in its four sung phrases (two bars each); ko is the whole verse for speech
 const ANTHEM = [
-  { ko: '동해 물과 백두산이 마르고 닳도록 하느님이 보우하사 우리나라 만세', en: 'Until the East Sea\'s waters and Baekdu Mountain are dried and worn away, may God protect and preserve our country. Hurrah for our nation!' },
-  { ko: '남산 위에 저 소나무 철갑을 두른 듯 바람 서리 불변함은 우리 기상일세', en: 'Like the pine tree atop Namsan, standing firm as if clad in armour, unchanged through wind and frost, so is our resilient spirit.' },
-  { ko: '가을 하늘 공활한데 높고 구름 없이 밝은 달은 우리 가슴 일편단심일세', en: 'The autumn sky is vast and empty, high and cloudless; the bright moon is our heart, undivided and true.' },
-  { ko: '이 기상과 이 맘으로 충성을 다하여 괴로우나 즐거우나 나라 사랑하세', en: 'With this spirit and this mind, let us give all our loyalty, and in sorrow or in joy, let us love our country.' }
-];
-const CHORUS = { ko: '무궁화 삼천리 화려 강산 대한 사람 대한으로 길이 보전하세', en: 'Mugunghwa (rose of Sharon) and three thousand ri of splendid rivers and mountains; Koreans, let us always stay true to Korea.' };
+  { p: ['동해 물과 백두산이', '마르고 닳도록', '하느님이 보우하사', '우리나라 만세'], en: 'Until the East Sea\'s waters and Baekdu Mountain are dried and worn away, may God protect and preserve our country. Hurrah for our nation!', uz: 'Sharqiy dengiz suvlari qurib, Pektu tog‘i yemirilib ketgunga qadar Xudo yurtimizni asrasin. Yashasin vatanimiz!', vi: 'Cho đến khi nước Biển Đông cạn khô và núi Baekdu mòn hết, xin Trời che chở và gìn giữ đất nước ta. Đất nước ta muôn năm!', zh: '直到东海之水干涸、白头山被磨平，愿上天保佑我们的国家。我国万岁！' },
+  { p: ['남산 위에 저 소나무', '철갑을 두른 듯', '바람 서리 불변함은', '우리 기상일세'], en: 'Like the pine tree atop Namsan, standing firm as if clad in armour, unchanged through wind and frost, so is our resilient spirit.', uz: 'Namsan tepasidagi qarag‘ay go‘yo sovut kiygandek mustahkam turadi; shamolu qirovda ham o‘zgarmasligi bizning ruhimizdir.', vi: 'Như cây thông trên núi Namsan đứng vững như khoác áo giáp, không đổi thay trước gió sương, đó chính là khí phách của chúng ta.', zh: '就像南山上的松树，仿佛披着铠甲，历经风霜而不变，这就是我们的气概。' },
+  { p: ['가을 하늘 공활한데', '높고 구름 없이', '밝은 달은 우리 가슴', '일편단심일세'], en: 'The autumn sky is vast and empty, high and cloudless; the bright moon is our heart, undivided and true.', uz: 'Kuzgi osmon keng va bepoyon, baland va bulutsiz; yorqin oy bizning yuragimiz, sodiq va bir butun.', vi: 'Bầu trời mùa thu bao la, cao vời và không một gợn mây; vầng trăng sáng là tấm lòng của chúng ta, một lòng son sắt.', zh: '秋日的天空辽阔高远、万里无云；明亮的月亮就是我们的心，一片丹心。' },
+  { p: ['이 기상과 이 맘으로', '충성을 다하여', '괴로우나 즐거우나', '나라 사랑하세'], en: 'With this spirit and this mind, let us give all our loyalty, and in sorrow or in joy, let us love our country.', uz: 'Shu ruh va shu qalb bilan butun sadoqatimizni beraylik; qayg‘uda ham, shodlikda ham vatanimizni sevaylik.', vi: 'Với khí phách và tấm lòng này, hãy dốc hết lòng trung thành, dù khổ đau hay vui sướng, hãy yêu đất nước ta.', zh: '以这样的气概和这样的心，竭尽忠诚，无论苦乐，都要热爱我们的国家。' }
+].map(x => ({ ...x, ko: x.p.join(' ') }));
+const CHORUS = { p: ['무궁화 삼천리', '화려 강산', '대한 사람 대한으로', '길이 보전하세'], en: 'Mugunghwa (rose of Sharon) and three thousand ri of splendid rivers and mountains; Koreans, let us always stay true to Korea.', uz: 'Mugunghva va uch ming lilik go‘zal tog‘u daryolar; koreyslar, Koreyaga doim sodiq qolaylik.', vi: 'Hoa Mugunghwa và ba nghìn ri non sông tươi đẹp; người Hàn Quốc, hãy mãi mãi gìn giữ đất nước Hàn Quốc.', zh: '无穷花三千里，锦绣江山；大韩之人，永远守护大韩。' };
+CHORUS.ko = CHORUS.p.join(' ');
 routes.anthem = v => {
-  const verse = (title, x, cls = '') => `<div class="card verse ${cls}"><div class="row"><h3 style="flex:1">${title}</h3><button class="btn small" data-say="${esc(x.ko)}">${ic('volume')} Listen</button><button class="btn small" data-say="${esc(x.ko)}" data-rate="0.75">Slowly</button><button class="btn small sing">${ic('music')} Sing</button></div><div class="k">${esc(x.ko)}</div><div class="r">${esc(romanize(x.ko))}</div><div class="e">${esc(x.en)}</div></div>`;
+  const tl = x => x[TLANG] || x.en;
+  // a phrase is a row: Korean words over their romanization, each word its own span so the sung word can light up
+  const phrase = (ph, j) => `<div class="ph" data-j="${j}"><div class="k">${ph.split(' ').map(w => `<span class="w">${esc(w)}</span>`).join(' ')}</div><div class="r">${ph.split(' ').map(w => `<span class="w">${esc(romanize(w))}</span>`).join(' ')}</div></div>`;
+  const verse = (title, x, cls = '') => `<div class="card verse ${cls}"><div class="row"><h3 style="flex:1">${title}</h3><button class="btn small" data-say="${esc(x.ko)}">${ic('volume')} Listen</button><button class="btn small" data-say="${esc(x.ko)}" data-rate="0.75">Slowly</button><button class="btn small sing">${ic('music')} Sing</button></div><div class="phs">${x.p.map(phrase).join('')}</div><div class="e">${esc(tl(x))}</div></div>`;
   v.innerHTML = `<div class="page" style="max-width:860px"><h1>National anthem <span class="ko muted">애국가</span></h1>
     <p class="sub">In the interview you must <b>stand up and sing the anthem</b> with correct lyrics, pitch and rhythm. Usually the first verse and chorus are enough, but learn all four. The chorus (<span class="ko">후렴</span>) is sung after every verse. The lyrics also appear on page 35 of the book.</p>
     <div class="card anthem-player"><div class="row"><h3 style="flex:1;margin:0">Official recording <span class="muted" style="font-weight:400;font-size:13px">2018, public domain</span></h3>
       <div class="seg" role="group" aria-label="Recording"><button class="btn small primary" data-rec="choir">With singing</button><button class="btn small" data-rec="inst">Music only</button></div></div>
       <div class="row" style="margin-top:10px"><button class="btn icon" id="ap-play" title="Play">${ic('play')}</button><input type="range" id="ap-pos" min="0" max="1000" value="0" style="flex:1" aria-label="Position"><span class="muted" id="ap-time" style="font-size:13px;min-width:86px;text-align:right">0:00</span></div>
-      <p class="muted" style="margin:8px 0 0;font-size:13px">Listen with singing first to learn the melody, then choose music only and sing yourself. The verse being sung is highlighted below; press a verse's Sing button to jump to it.</p></div>
+      <p class="muted" style="margin:8px 0 0;font-size:13px">Listen with singing first to learn the melody, then choose music only and sing yourself. The words light up as they are sung; press a verse's Sing button to jump to it.</p></div>
     <div class="row" style="margin-bottom:14px"><button class="btn primary" id="all">${ic('play')} Read all verses</button><button class="btn" id="hideK">Test me: hide lyrics</button><a class="btn" href="#lesson/5/35">Open book page 35</a></div>
-    <div class="toolbar" style="margin-bottom:12px"><label class="switch"><input type="checkbox" id="an-tr" ${S.settings.showEn ? 'checked' : ''}> ${TLANG === 'en' ? 'English' : TLANG === 'uz' ? "O'zbekcha" : 'Translation'}</label><label class="switch"><input type="checkbox" id="an-rom" ${S.settings.romanize ? 'checked' : ''}> Romanization</label></div>
-    <div id="vs" class="${S.settings.showEn ? '' : 'hide-en'}${S.settings.romanize ? '' : ' hide-rom'}">${ANTHEM.map((x, i) => verse(`${i + 1}절 · Verse ${i + 1}`, x) + verse('후렴 · Chorus', CHORUS, 'chorus')).join('')}</div>
+    <div class="row text-tools" style="margin-bottom:12px"><label class="switch"><input type="checkbox" id="showEn" ${S.settings.showEn ? 'checked' : ''}> ${TL_LABEL}</label><label class="switch"><input type="checkbox" id="rom" ${S.settings.romanize ? 'checked' : ''}> Romanization</label></div>
+    <div id="vs">${ANTHEM.map((x, i) => verse(`${i + 1}절 · Verse ${i + 1}`, x) + verse('후렴 · Chorus', CHORUS, 'chorus')).join('')}</div>
     <div class="card"><b>Tip.</b> <span class="muted">Listen and Slowly read the words so you learn the pronunciation. The official recording above has the melody and rhythm. Stand straight, face forward, and sing with energy (<span class="ko">힘차게</span>).</span></div></div>`;
+  const vs = $('#vs');
+  const tools = () => { vs.classList.toggle('no-en', !S.settings.showEn); vs.classList.toggle('no-rom', !S.settings.romanize); };
+  tools();
+  $('#showEn').onchange = e => { S.settings.showEn = e.target.checked; save(); tools(); $$('#vs .e.show').forEach(x => x.classList.toggle('show', false)); };
+  // translation off = blurred; tap a line to reveal it, as in the lessons
+  vs.addEventListener('click', e => { const x = e.target.closest('.e'); if (x && vs.classList.contains('no-en')) x.classList.toggle('show'); });
+  $('#rom').onchange = e => { S.settings.romanize = e.target.checked; save(); tools(); };
   // official recording: anthem/choir.ogg and anthem/inst.ogg; window.ANTHEM_TIMES = { choir: [8 start times], inst: [...] } (verse, chorus, verse, chorus, ...)
-  // translation and romanization switches: the same settings as the lesson text (translation off = blurred, tap a line to reveal it)
-  $('#an-tr').onchange = e => { S.settings.showEn = e.target.checked; save(); $('#vs').classList.toggle('hide-en', !e.target.checked); $$('#vs .e.show').forEach(x => x.classList.remove('show')); };
-  $('#an-rom').onchange = e => { S.settings.romanize = e.target.checked; save(); $('#vs').classList.toggle('hide-rom', !e.target.checked); };
-  $('#vs').addEventListener('click', e => { const x = e.target.closest('.e'); if (x && $('#vs').classList.contains('hide-en')) x.classList.toggle('show'); });
+  // Each section is four phrases of equal length (two bars each). Inside a phrase each syllable gets one beat and the last one two.
   const T = window.ANTHEM_TIMES || {}, au = new Audio(); let rec = 'choir';
   const cards = $$('#vs .verse'), fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const words = cards.map(c => $$('.ph', c).map(ph => ({ ph, k: $$('.k .w', ph), r: $$('.r .w', ph) })));
+  const where = t => {
+    const ts = T[rec] || []; let i = -1; ts.forEach((s, k) => { if (t >= s) i = k; });
+    if (i < 0) return null;
+    const len = (ts[i + 1] || ts[i] + (ts[1] - ts[0] || 29.7)) - ts[i], x = (t - ts[i]) / len; if (x >= 1) return null;
+    const j = Math.min(3, Math.floor(x * 4)), f = x * 4 - j;
+    const ws = words[i][j].k.map(w => [...w.textContent].length); ws[ws.length - 1] += 1;
+    const tot = ws.reduce((a, b) => a + b, 0); let acc = 0, w = 0; for (; w < ws.length - 1; w++) { acc += ws[w] / tot; if (f < acc) break; }
+    return { i, j, w };
+  };
+  let last = '';
+  const paint = () => {
+    const at = au.paused ? null : where(au.currentTime), key = at ? `${at.i}.${at.j}.${at.w}` : '';
+    if (key === last) return;
+    const prevI = last ? +last.split('.')[0] : -1; last = key;
+    $$('#vs .now, #vs .sung').forEach(e => e.classList.remove('now', 'sung'));
+    cards.forEach((c, k) => c.classList.toggle('singing', !!at && k === at.i));
+    if (!at) return;
+    const ph = words[at.i][at.j]; ph.ph.classList.add('now');
+    for (let w = 0; w <= at.w; w++) { ph.k[w].classList.add('sung'); ph.r[w] && ph.r[w].classList.add('sung'); }
+    if (at.i !== prevI) cards[at.i].scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  let raf = 0; const loop = () => { paint(); if (!au.paused) raf = requestAnimationFrame(loop); };
   const load = r => { const t = au.currentTime, playing = !au.paused; rec = r; au.src = `anthem/${r}.ogg`; au.currentTime = t; if (playing) au.play(); $$('[data-rec]').forEach(b => b.classList.toggle('primary', b.dataset.rec === r)); };
   load('choir');
   $$('[data-rec]').forEach(b => b.onclick = () => load(b.dataset.rec));
   $('#ap-play').onclick = () => { stopSpeech(); au.paused ? au.play() : au.pause(); };
-  au.onplay = au.onpause = () => { $('#ap-play').innerHTML = ic(au.paused ? 'play' : 'pause'); };
+  au.onplay = () => { $('#ap-play').innerHTML = ic('pause'); cancelAnimationFrame(raf); loop(); };
+  au.onpause = () => { $('#ap-play').innerHTML = ic('play'); paint(); };
   $('#ap-pos').oninput = e => { if (au.duration) au.currentTime = e.target.value / 1000 * au.duration; };
-  let lastI = -1;
-  au.ontimeupdate = () => {
-    if (!au.duration) return;
-    $('#ap-pos').value = Math.round(au.currentTime / au.duration * 1000); $('#ap-time').textContent = `${fmt(au.currentTime)} / ${fmt(au.duration)}`;
-    const ts = T[rec] || []; let i = -1; ts.forEach((t, k) => { if (au.currentTime >= t) i = k; });
-    if (i !== lastI) { lastI = i; cards.forEach((c, k) => c.classList.toggle('singing', k === i && !au.paused)); if (i >= 0 && !au.paused) cards[i].scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-  };
-  au.onended = () => cards.forEach(c => c.classList.remove('singing'));
+  au.ontimeupdate = () => { if (!au.duration) return; $('#ap-pos').value = Math.round(au.currentTime / au.duration * 1000); $('#ap-time').textContent = `${fmt(au.currentTime)} / ${fmt(au.duration)}`; };
+  au.onended = () => { last = 'end'; paint(); };
   cards.forEach((c, k) => { const b = $('.sing', c); const ts = () => T[rec] || []; if (!(T.choir || []).length) { b.remove(); return; } b.onclick = () => { stopSpeech(); au.currentTime = ts()[k] || 0; au.play(); }; });
-  const prevClean = cleanup; cleanup = () => { au.pause(); au.src = ''; prevClean && prevClean(); };
-  $('#all').onclick = () => { const cards = $$('#vs .verse'); speakSeq(ANTHEM.flatMap(x => [x.ko, CHORUS.ko]), { onLine: i => { cards.forEach(c => c.style.outline = ''); if (i >= 0) { cards[i].style.outline = '2px solid var(--blue)'; cards[i].scrollIntoView({ block: 'center', behavior: 'smooth' }); } } }); };
+  const prevClean = cleanup; cleanup = () => { cancelAnimationFrame(raf); au.pause(); au.src = ''; prevClean && prevClean(); };
+  $('#all').onclick = () => { au.pause(); speakSeq(ANTHEM.flatMap(x => [x.ko, CHORUS.ko]), { onLine: i => { cards.forEach(c => c.style.outline = ''); if (i >= 0) { cards[i].style.outline = '2px solid var(--blue)'; cards[i].scrollIntoView({ block: 'center', behavior: 'smooth' }); } } }); };
   $('#hideK').onclick = e => { const on = e.target.classList.toggle('primary'); $$('#vs .k, #vs .r').forEach(k => { k.style.filter = on ? 'blur(7px)' : ''; k.style.cursor = 'pointer'; k.onclick = () => k.style.filter = ''; }); };
 };
 
@@ -900,8 +932,8 @@ routes.settings = v => {
       <label class="row"><span style="flex:1">Theme</span><select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
       <label class="row"><span style="flex:1">Text size</span><input type="range" id="fs" min="14" max="22" value="${st.fontSize}"><span id="fsv">${st.fontSize}px</span></label>
       <label class="row"><span style="flex:1">Show romanization under Korean text</span><input type="checkbox" id="rom" ${st.romanize ? 'checked' : ''}></label>
-      <label class="row"><span style="flex:1">App language<br><span class="muted" style="font-size:13px">Ilova tili. Menus, buttons and instructions.</span></span><select id="ul"><option value="en">English</option><option value="uz">O'zbekcha</option></select></label>
-      <label class="row"><span style="flex:1">Content translation language<br><span class="muted" style="font-size:13px">Tarjima tili. Used for sentences, words, examples, quizzes and interview answers.</span></span><select id="tl"><option value="en">English</option><option value="uz">O'zbekcha</option></select></label>
+      <label class="row"><span style="flex:1">App language<br><span class="muted" style="font-size:13px">Ilova tili. Menus, buttons and instructions.</span></span><select id="ul"><option value="en">English</option><option value="uz">O'zbekcha</option><option value="vi">Tiếng Việt</option><option value="zh">中文</option></select></label>
+      <label class="row"><span style="flex:1">Content translation language<br><span class="muted" style="font-size:13px">Tarjima tili. Used for sentences, words, examples, quizzes and interview answers.</span></span><select id="tl"><option value="en">English</option><option value="uz">O'zbekcha</option><option value="vi">Tiếng Việt</option><option value="zh">中文</option></select></label>
       <label class="row"><span style="flex:1">Show translations in lessons (turn off to test yourself; click a blurred line to reveal it)</span><input type="checkbox" id="en" ${st.showEn ? 'checked' : ''}></label>
       <label class="row"><span style="flex:1">New flashcards per session</span><input type="number" id="npd" min="5" max="200" value="${st.newPerDay}" style="width:90px;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--panel)"></label>
       <label class="row"><span style="flex:1">Auto-play Korean pronunciation on flashcards</span><input type="checkbox" id="ap" ${st.autoplay ? 'checked' : ''}></label>
@@ -924,13 +956,13 @@ routes.settings = v => {
     $('#off1').onclick = () => run([voiceDir('f')]); $('#off2').onclick = () => run(['cosy', 'qm']);
   }
   $('#theme').value = st.theme;
-  if (LEGACY_AUDIO) { $('#vc').disabled = true; $('#vc').title = 'The new voices come in the next update'; }
+  if (LEGACY_AUDIO || HAVE_VOICES.length === 1) { $('#vc').disabled = true; $('#vc').title = 'The second voice comes in the next update'; if (HAVE_VOICES.length === 1) st.voice = HAVE_VOICES[0]; }
   $('#vc').value = VOICES[st.voice] ? st.voice : 'cosy'; $('#vc').onchange = e => { st.voice = e.target.value; save(); };
   $('#theme').onchange = e => { st.theme = e.target.value; save(); applySettings(); };
   $('#fs').oninput = e => { st.fontSize = +e.target.value; $('#fsv').textContent = st.fontSize + 'px'; save(); applySettings(); };
   $('#rom').onchange = e => { st.romanize = e.target.checked; save(); };
   $('#en').onchange = e => { st.showEn = e.target.checked; save(); };
-  $('#tl').value = TLANG; $('#tl').onchange = e => { st.tlang = e.target.value; save(); location.reload(); }; $('#ul').value = st.uilang === 'uz' ? 'uz' : 'en'; $('#ul').onchange = e => { st.uilang = e.target.value; save(); location.reload(); };
+  $('#tl').value = TLANG; $('#tl').onchange = e => { st.tlang = e.target.value; save(); location.reload(); }; $('#ul').value = window.UILANG || 'en'; $('#ul').onchange = e => { st.uilang = e.target.value; save(); location.reload(); };
   $('#ap').onchange = e => { st.autoplay = e.target.checked; save(); };
   $('#sr').oninput = e => { st.speechRate = +e.target.value; $('#srv').textContent = st.speechRate.toFixed(2) + '×'; save(); };
   $('#npd').onchange = e => { st.newPerDay = Math.max(5, Math.min(200, +e.target.value || 20)); save(); };
