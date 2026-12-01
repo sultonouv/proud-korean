@@ -895,7 +895,8 @@ routes.settings = v => {
       <label class="row"><span style="flex:1">Theme</span><select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
       <label class="row"><span style="flex:1">Text size</span><input type="range" id="fs" min="14" max="22" value="${st.fontSize}"><span id="fsv">${st.fontSize}px</span></label>
       <label class="row"><span style="flex:1">Show romanization under Korean text</span><input type="checkbox" id="rom" ${st.romanize ? 'checked' : ''}></label>
-      <label class="row"><span style="flex:1">Translation language<br><span class="muted" style="font-size:13px">Tarjima tili. Used for sentences, words, examples, quizzes and interview answers.</span></span><select id="tl"><option value="en">English</option><option value="uz">O'zbekcha</option></select></label>
+      <label class="row"><span style="flex:1">App language<br><span class="muted" style="font-size:13px">Ilova tili. Menus, buttons and instructions.</span></span><select id="ul"><option value="en">English</option><option value="uz">O'zbekcha</option></select></label>
+      <label class="row"><span style="flex:1">Content translation language<br><span class="muted" style="font-size:13px">Tarjima tili. Used for sentences, words, examples, quizzes and interview answers.</span></span><select id="tl"><option value="en">English</option><option value="uz">O'zbekcha</option></select></label>
       <label class="row"><span style="flex:1">Show translations in lessons (turn off to test yourself; click a blurred line to reveal it)</span><input type="checkbox" id="en" ${st.showEn ? 'checked' : ''}></label>
       <label class="row"><span style="flex:1">New flashcards per session</span><input type="number" id="npd" min="5" max="200" value="${st.newPerDay}" style="width:90px;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--panel)"></label>
       <label class="row"><span style="flex:1">Auto-play Korean pronunciation on flashcards</span><input type="checkbox" id="ap" ${st.autoplay ? 'checked' : ''}></label>
@@ -924,7 +925,7 @@ routes.settings = v => {
   $('#fs').oninput = e => { st.fontSize = +e.target.value; $('#fsv').textContent = st.fontSize + 'px'; save(); applySettings(); };
   $('#rom').onchange = e => { st.romanize = e.target.checked; save(); };
   $('#en').onchange = e => { st.showEn = e.target.checked; save(); };
-  $('#tl').value = TLANG; $('#tl').onchange = e => { st.tlang = e.target.value; save(); location.reload(); };
+  $('#tl').value = TLANG; $('#tl').onchange = e => { st.tlang = e.target.value; save(); location.reload(); }; $('#ul').value = st.uilang === 'uz' ? 'uz' : 'en'; $('#ul').onchange = e => { st.uilang = e.target.value; save(); location.reload(); };
   $('#ap').onchange = e => { st.autoplay = e.target.checked; save(); };
   $('#sr').oninput = e => { st.speechRate = +e.target.value; $('#srv').textContent = st.speechRate.toFixed(2) + '×'; save(); };
   $('#npd').onchange = e => { st.newPerDay = Math.max(5, Math.min(200, +e.target.value || 20)); save(); };
