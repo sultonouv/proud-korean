@@ -580,7 +580,7 @@ function runCards(v, words, deck) {
   let practice = false;
   if (!words.length) { v.innerHTML = `<div class="page"><div class="empty">No words in this deck yet.</div><div class="row" style="justify-content:center"><a class="btn primary" href="#words">Open the word list</a><a class="btn" href="#cards">Back to decks</a></div></div>`; return; }
   if (!queue.length) { practice = true; queue = shuffle(words).slice(0, 30); }
-  const total = queue.length; let doneN = 0, flipped = false, cur = null, again = 0;
+  const total = queue.length; let doneN = 0, flipped = false, revealed = false, shownAt = 0, cur = null, again = 0;
   const title = deck === 'due' ? 'Due cards' : deck === 'key' ? 'Key words' : deck === 'star' ? 'Starred words' : deck === 'all' ? 'All words' : deck === 'custom' ? 'Selected words' : (() => { const L = lessonByN(+deck.slice(7)); return L ? `${lessonLabel(L)} words` : 'Cards'; })();
   v.innerHTML = `<div class="page fc-wrap"><div class="row"><a class="btn small" href="#cards">‹ Decks</a><h1 style="font-size:20px;margin:0">${esc(title)}</h1><span style="flex:1"></span><span class="muted" id="prog"></span></div>
     ${practice ? '<p class="pill amber" style="margin-top:10px">Nothing due or new here, so this is free practice. Ratings still update the schedule.</p>' : ''}
@@ -591,7 +591,7 @@ function runCards(v, words, deck) {
       $('#stage').innerHTML = `<div class="card" style="text-align:center;margin-top:30px;padding:40px"><div style="font-size:40px">🎉</div><h2 style="margin:8px 0">Session complete!</h2><p class="muted">${doneN} cards reviewed${again ? `, ${again} needed another try` : ''}. ${dueCount() ? `${dueCount()} still due in other decks.` : 'Come back tomorrow for your next reviews.'}</p><div class="row" style="justify-content:center"><a class="btn primary" href="#cards">Back to decks</a><button class="btn" id="more">Study more</button></div></div>`;
       $('#more').onclick = () => render(); updateBadge(); return;
     }
-    cur = queue.shift(); flipped = false;
+    cur = queue.shift(); flipped = false; revealed = false; shownAt = Date.now();
     const front = S.settings.dir === 'mix' ? (Math.random() < .5 ? 'ko' : 'en') : S.settings.dir === 'en-ko' ? 'en' : 'ko';
     const koFace = `<div class="big">${[...cur.ko].length <= 6 && /^[가-힣]+$/.test(cur.ko) ? wongo(cur.ko) : `<span class="ko plain">${esc(cur.ko)}</span>`}</div><div class="rom">${esc(romanize(cur.ko))}</div>`;
     const enFace = `<div class="big en${cur.en.length > 30 ? ' long' : ''}">${esc(cur.en)}</div>`;
@@ -604,15 +604,18 @@ function runCards(v, words, deck) {
         <button class="again" data-q="0">Again<small>forgot<span class="kh"> · <span class="kbd">1</span></span></small></button><button class="hard" data-q="1">Hard<small>${preview(cur.ko, 1)}<span class="kh"> · <span class="kbd">2</span></span></small></button><button class="good" data-q="2">Good<small>${preview(cur.ko, 2)}<span class="kh"> · <span class="kbd">3</span></span></small></button><button class="easy" data-q="3">Easy<small>${preview(cur.ko, 3)}<span class="kh"> · <span class="kbd">4</span></span></small></button></div>`;
     $('#flash').onclick = e => { if (e.target.closest('[data-say]')) return; flip(); };
     $('#st').onclick = e => { S.starred[cur.ko] = !S.starred[cur.ko]; if (!S.starred[cur.ko]) delete S.starred[cur.ko]; save(); e.target.textContent = S.starred[cur.ko] ? '★ Starred' : '☆ Star'; };
-    $$('#rate button').forEach(b => b.onclick = () => rate(+b.dataset.q));
+    $$('#rate button').forEach(b => b.onclick = e => { e.stopPropagation(); rate(+b.dataset.q); });
     $('#prog').textContent = `${doneN} done · ${queue.length + 1} left`;
     $('#pbar').style.width = (doneN / Math.max(1, total) * 100) + '%';
     if (front === 'ko' && S.settings.autoplay) speak(cur.ko);
   }
   function preview(ko, q) { const c = S.srs[ko] ? { ...S.srs[ko] } : { ease: 2.5, ivl: 0, reps: 0 }; const reps = c.reps + 1; let ivl = reps === 1 ? (q === 3 ? 4 : 1) : reps === 2 ? (q === 1 ? 3 : q === 3 ? 8 : 6) : Math.max(c.ivl + 1, Math.round(c.ivl * c.ease * (q === 1 ? .8 : q === 3 ? 1.3 : 1))); return ivl === 1 ? '1 day' : ivl < 31 ? ivl + ' days' : Math.round(ivl / 30) + ' mo'; }
-  function flip() { flipped = !flipped; $('#flash').classList.toggle('flipped', flipped); if (flipped) $('#rate').style.visibility = 'visible'; }
+  function flip() { flipped = !flipped; $('#flash').classList.toggle('flipped', flipped); if (flipped) { revealed = true; $('#rate').style.visibility = 'visible'; } }
   function rate(q) {
-    if (!flipped) return;
+    // once the answer has been seen the rating buttons always work, even if the card was tapped back to the front;
+    // a tap within 400 ms of a new card appearing is a stray double tap and is ignored
+    if (!revealed || Date.now() - shownAt < 400) return;
+    revealed = false;
     if (!S.srs[cur.ko]) S.srs[cur.ko] = { ease: 2.5, ivl: 0, reps: 0, lapses: 0, due: today(), first: today() };
     review(cur.ko, q); doneN++;
     if (q === 0) { again++; queue.splice(Math.min(3, queue.length), 0, cur); }

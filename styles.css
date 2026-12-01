@@ -724,3 +724,7 @@ body.hl-off .hl-svg{display:none}
 .bv-mark[aria-pressed="true"] svg{color:#9A6B00}
 @media (max-width:760px){.bv-mark .lbl{display:none}}
 .tl2{color:var(--green)}
+
+/* phones: no double-tap zoom or tap delay on the flashcard and rating buttons; hover lift only with a real mouse */
+.flash,.rate button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+@media (hover:none){.rate button:hover{transform:none;box-shadow:var(--shadow-sm)}.rate .again:hover,.rate .hard:hover,.rate .good:hover,.rate .easy:hover{background:var(--panel);border-color:var(--line)}.rate button:active{transform:scale(.97)}}
