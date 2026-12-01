@@ -946,10 +946,10 @@ routes.settings = v => {
       <label class="row"><span style="flex:1">Show translations in lessons (turn off to test yourself; click a blurred line to reveal it)</span><input type="checkbox" id="en" ${st.showEn ? 'checked' : ''}></label>
       <label class="row"><span style="flex:1">New flashcards per session</span><input type="number" id="npd" min="5" max="200" value="${st.newPerDay}" style="width:90px;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--panel)"></label>
       <label class="row"><span style="flex:1">Auto-play Korean pronunciation on flashcards</span><input type="checkbox" id="ap" ${st.autoplay ? 'checked' : ''}></label>
-      <label class="row"><span style="flex:1">Voice<br><span class="muted" style="font-size:13px">Reads the lessons, words and examples. Interview questions are read by the other voice, as the interviewer.</span></span><select id="vc"><option value="cosy">Woman (CosyVoice3)</option><option value="qm">Man, teacher (Qwen3-TTS)</option></select><button class="btn small" data-say="안녕하세요. 저는 대한민국 국민이 되고 싶습니다.">${ic('volume')} Test</button></label><label class="row"><span style="flex:1">Voice speed</span><input type="range" id="sr" min="0.6" max="1.3" step="0.05" value="${st.speechRate || 1}"><span id="srv">${(st.speechRate || 1).toFixed(2)}×</span></label>
+      <label class="row"><span style="flex:1">Voice<br><span class="muted" style="font-size:13px">Reads the lessons, words and examples. Interview questions are read by the other voice, as the interviewer.</span></span><select id="vc"${HAVE_VOICES.length < 2 ? ' disabled' : ''}>${HAVE_VOICES.map(v => `<option value="${v}">${VOICES[v]}</option>`).join('')}</select><button class="btn small" data-say="안녕하세요. 저는 대한민국 국민이 되고 싶습니다.">${ic('volume')} Test</button></label><label class="row"><span style="flex:1">Voice speed</span><input type="range" id="sr" min="0.6" max="1.3" step="0.05" value="${st.speechRate || 1}"><span id="srv">${(st.speechRate || 1).toFixed(2)}×</span></label>
     </div>
     ${window.PWA ? `<h2>Offline use</h2><div class="card"><p class="muted" style="margin-top:0">Book pages and audio are saved on this device the first time you open them. To use the whole app without internet, save everything now (about 120 MB for one voice, 210 MB for both).</p>
-      <div class="row"><button class="btn primary" id="off1">Save book and my voice</button><button class="btn" id="off2">Save book and both voices</button><span class="muted" id="offst" style="font-size:13px"></span></div></div>` : ''}
+      <div class="row"><button class="btn primary" id="off1">Save book and my voice</button><button class="btn" id="off2"${HAVE_VOICES.length < 2 ? ' hidden' : ''}>Save book and both voices</button><span class="muted" id="offst" style="font-size:13px"></span></div></div>` : ''}
     <h2>Your progress data</h2>
     <div class="card"><p class="muted" style="margin-top:0">Progress is saved on this computer automatically. You can back it up or move it to another computer.</p>
       <div class="row"><button class="btn" id="exp">Export backup</button><label class="btn">Import backup<input type="file" id="imp" accept=".json" style="display:none"></label><span style="flex:1"></span><button class="btn" id="reset" style="color:var(--red)">Reset all progress</button></div></div>
@@ -962,11 +962,11 @@ routes.settings = v => {
       stEl.textContent = r.failed ? `Saved, but ${r.failed} files failed. Check the connection and press again.` : 'Everything is saved. The app now works without internet.';
       $('#off1').disabled = $('#off2').disabled = false;
     };
-    $('#off1').onclick = () => run([voiceDir('f')]); $('#off2').onclick = () => run(['cosy', 'qm']);
+    $('#off1').onclick = () => run([voiceDir('f')]); $('#off2').onclick = () => run(HAVE_VOICES.slice());
   }
   $('#theme').value = st.theme;
   if (LEGACY_AUDIO || HAVE_VOICES.length === 1) { $('#vc').disabled = true; $('#vc').title = 'The second voice comes in the next update'; if (HAVE_VOICES.length === 1) st.voice = HAVE_VOICES[0]; }
-  $('#vc').value = VOICES[st.voice] ? st.voice : 'cosy'; $('#vc').onchange = e => { st.voice = e.target.value; save(); };
+  $('#vc').value = HAVE_VOICES.includes(st.voice) ? st.voice : HAVE_VOICES[0]; $('#vc').onchange = e => { st.voice = e.target.value; save(); };
   $('#theme').onchange = e => { st.theme = e.target.value; save(); applySettings(); themeIcon(); };
   $('#fs').oninput = e => { st.fontSize = +e.target.value; $('#fsv').textContent = st.fontSize + 'px'; save(); applySettings(); };
   $('#rom').onchange = e => { st.romanize = e.target.checked; save(); };
