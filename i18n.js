@@ -276,7 +276,7 @@
   }
 
   const ATTRS = ['title', 'placeholder', 'aria-label', 'data-short'];
-  const done = new WeakMap();
+  const done = new WeakMap(), doneA = new WeakMap();
   function fixText(n) {
     const v = n.nodeValue; if (!v || !/[A-Za-z]/.test(v)) return;
     if (done.get(n) === v) return;
@@ -288,7 +288,12 @@
   }
   function fixAttrs(el) {
     if (UI !== 'uz') return;
-    for (const a of ATTRS) { const v = el.getAttribute && el.getAttribute(a); if (v && /[A-Za-z]/.test(v)) { const o = tr(v.trim()); if (o != null && o !== v) el.setAttribute(a, o); } }
+    // remember what we wrote, so our own change (seen again by the observer) is not translated a second time
+    let mine = doneA.get(el); if (!mine) { mine = {}; doneA.set(el, mine); }
+    for (const a of ATTRS) {
+      const v = el.getAttribute && el.getAttribute(a); if (!v || !/[A-Za-z]/.test(v) || mine[a] === v) continue;
+      const o = tr(v.trim()); if (o != null && o !== v) { mine[a] = o; el.setAttribute(a, o); } else mine[a] = v;
+    }
   }
   function walk(root) {
     if (root.nodeType === 3) { fixText(root); return; }
