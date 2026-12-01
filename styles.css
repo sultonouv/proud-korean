@@ -743,3 +743,8 @@ body.hl-off .hl-svg{display:none}
 #vs.no-en .verse .e{filter:blur(6px);cursor:pointer;transition:filter .15s;user-select:none}
 #vs.no-en .verse .e.show{filter:none}
 @media (hover:hover){#vs.no-en .verse .e:hover{filter:none}}
+
+/* flashcard deck cards: title and description get the full width, the counts sit on one line below */
+.tile.deck .row{flex-direction:column;align-items:stretch;gap:10px}
+.tile.deck .row>div:last-child{text-align:left!important;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tile.deck .row>div:last-child>div{margin:0 0 0 auto!important}

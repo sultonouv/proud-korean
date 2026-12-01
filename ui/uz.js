@@ -2,6 +2,8 @@
    T: exact strings. P: [pattern, replacement] for text with numbers or names. tr: translate another piece (for nested use). */
 window.UI_PACK = tr => {
   const T = {
+    "Nothing due right now": "Hozircha takrorlash yo'q",
+    "Learn some new words. The key interview words are the best place to start.": "Yangi so'zlarni o'rganing. Suhbat uchun muhim so'zlardan boshlash eng yaxshisi.",
     "Flashcards due today. All caught up": "Bugungi takrorlash kartochkalari. Hammasi bajarilgan",
     // navigation
     "Naturalization interview study": "Fuqarolik suhbatiga tayyorgarlik",
@@ -207,6 +209,7 @@ window.UI_PACK = tr => {
   const isLessonList = s => /^(Intro|Lesson \d+)(, (Intro|Lesson \d+))*$/.test(s);
   const lessonLabelUz = s => (isLessonList(s) ? lessonTok(s) : s);
   const P = [
+    [/^Start: key interview words \((\d+) new\)$/, "Boshlash: suhbat uchun muhim so'zlar ($1 ta yangi)"],
     [/^(\d+) words?$/, "$1 ta so'z"], [/^(\d+) quiz Qs$/, '$1 ta test savoli'], [/^(\d+) new$/, '$1 ta yangi'],
     [/^(\d+) due$/, '$1 ta takrorlash'], [/^(\d+) mastered$/, "$1 ta o'zlashtirilgan"], [/^(\d+) known$/, '$1 ta bilaman'],
     [/^(\d+) \/ (\d+) known$/, '$1 / $2 ta bilaman'], [/^Page (\d+)$/, '$1-sahifa'], [/^, on page (\d+)\.$/, ', $1-sahifa.'],

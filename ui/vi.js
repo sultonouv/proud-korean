@@ -2,6 +2,8 @@
    T: exact strings. P: [pattern, replacement] for text with numbers or names. tr: translate another piece (for nested use). */
 window.UI_PACK = tr => {
   const T = {
+    "Nothing due right now": "Hiện chưa có thẻ cần ôn",
+    "Learn some new words. The key interview words are the best place to start.": "Hãy học vài từ mới. Tốt nhất nên bắt đầu với các từ khóa phỏng vấn.",
     "Flashcards due today. All caught up": "Thẻ cần ôn hôm nay. Đã ôn xong hết",
     // navigation
     "Naturalization interview study": "Ôn thi phỏng vấn nhập quốc tịch",
@@ -207,6 +209,7 @@ window.UI_PACK = tr => {
   const isLessonList = s => /^(Intro|Lesson \d+)(, (Intro|Lesson \d+))*$/.test(s);
   const lessonLabel = s => (isLessonList(s) ? lessonTok(s) : s);
   const P = [
+    [/^Start: key interview words \((\d+) new\)$/, 'Bắt đầu: từ khóa phỏng vấn ($1 từ mới)'],
     [/^(\d+) words?$/, '$1 từ'], [/^(\d+) quiz Qs$/, '$1 câu hỏi'], [/^(\d+) new$/, '$1 mới'],
     [/^(\d+) due$/, '$1 cần ôn'], [/^(\d+) mastered$/, '$1 đã thuộc'], [/^(\d+) known$/, '$1 đã biết'],
     [/^(\d+) \/ (\d+) known$/, 'Đã biết $1 / $2'], [/^Page (\d+)$/, 'Trang $1'], [/^, on page (\d+)\.$/, ', trang $1.'],
