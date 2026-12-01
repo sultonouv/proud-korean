@@ -258,6 +258,9 @@
       (m, a, p) => `Matnni aniq va bir maromda o'qing. So'ng namuna o'qishni tinglab, solishtiring. Manba: ${lessonTok(a)}, ${p}-sahifa.`],
     [/^What is this text about\? Answer in one or two sentences\. Translation of the passage: ([\s\S]*)$/, (m, a) => `Bu matn nima haqida? Bir-ikki gap bilan javob bering. Matn tarjimasi: ${a}`],
     [/^Source: (.+), page (\d+)\.?$/, (m, a, p) => `Manba: ${lessonTok(a)}, ${p}-sahifa.`],
+    [/^Continue (.+), page (\d+)$/, (m, a, p) => `Davom etish: ${lessonTok(a)}, ${p}-sahifa`],
+    [/^(←\s*)?((?:Intro|Lesson \d+))(\s*→)?$/, (m, a, b, c) => (a || '') + lessonTok(b) + (c || '')],
+    [/^The interviewer may ask a question about the passage, for example "What is this text about\?" \($/, 'Suhbatdosh matn haqida savol berishi mumkin, masalan: «Bu matn nima haqida?» ('],
     [/^· (.+)$/, (m, a) => (T[a] ? '· ' + T[a] : null)]
   ];
   const lessonLabelUz = s => (isLessonList(s) ? lessonTok(s) : s);
