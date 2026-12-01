@@ -2,6 +2,7 @@
    T: exact strings. P: [pattern, replacement] for text with numbers or names. tr: translate another piece (for nested use). */
 window.UI_PACK = tr => {
   const T = {
+    "A new version of the app is ready.": "Ilovaning yangi versiyasi tayyor.", "Reload": "Qayta yuklash",
     "Nothing due right now": "Hozircha takrorlash yo'q",
     "Learn some new words. The key interview words are the best place to start.": "Yangi so'zlarni o'rganing. Suhbat uchun muhim so'zlardan boshlash eng yaxshisi.",
     "Flashcards due today. All caught up": "Bugungi takrorlash kartochkalari. Hammasi bajarilgan",
@@ -223,7 +224,7 @@ window.UI_PACK = tr => {
     [/^＋ Add all (\d+) new words to my review deck$/, "＋ $1 ta yangi so'zning hammasini takrorlash to'plamimga qo'shish"],
     [/^Every word from the book \((\d+) words\) with English and romanization\. Tap ▶ to hear it, ☆ to star it, and tap a word for an example sentence\.$/,
       "Kitobdagi barcha so'zlar ($1 ta) tarjima va transkripsiya bilan. Eshitish uchun ▶ ni, belgilash uchun ☆ ni bosing, misol gap uchun so'zning ustiga bosing."],
-    [/^(\d+) cards are due for review$/, '$1 ta kartochka takrorlashni kutmoqda'], [/^(\d+) done · (\d+) left$/, '$1 ta bajarildi · $2 ta qoldi'],
+    [/^(\d+) cards? (?:are|is) due for review$/, '$1 ta kartochka takrorlashni kutmoqda'], [/^(\d+) done · (\d+) left$/, '$1 ta bajarildi · $2 ta qoldi'],
     [/^(\d+) days?$/, '$1 kun'], [/^(\d+) mo$/, '$1 oy'], [/^Content quiz \((\d+)\)$/, 'Mazmun testi ($1)'],
     [/^Show the (\d+) words in this sentence$/, "Bu gapdagi $1 ta so'zni ko'rsatish"],
     [/^(.+) · choose the meaning$/, "$1 · ma'nosini tanlang"], [/^All (\d+) questions practised$/, "Barcha $1 ta savol mashq qilindi"],

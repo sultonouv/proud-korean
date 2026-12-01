@@ -2,6 +2,7 @@
    T: exact strings. P: [pattern, replacement] for text with numbers or names. tr: translate another piece (for nested use). */
 window.UI_PACK = tr => {
   const T = {
+    "A new version of the app is ready.": "应用的新版本已准备好。", "Reload": "重新加载",
     "Nothing due right now": "目前没有待复习的闪卡",
     "Learn some new words. The key interview words are the best place to start.": "学一些新单词吧。最好从面试关键词开始。",
     "Flashcards due today. All caught up": "今日待复习闪卡。已全部完成",
@@ -223,7 +224,7 @@ window.UI_PACK = tr => {
     [/^＋ Add all (\d+) new words to my review deck$/, '＋ 将全部$1个新词加入复习卡组'],
     [/^Every word from the book \((\d+) words\) with English and romanization\. Tap ▶ to hear it, ☆ to star it, and tap a word for an example sentence\.$/,
       '全书所有单词（$1个），附译文和罗马字注音。点击 ▶ 收听，点击 ☆ 加星标，点击单词查看例句。'],
-    [/^(\d+) cards are due for review$/, '$1张闪卡待复习'], [/^(\d+) done · (\d+) left$/, '已完成$1 · 剩余$2'],
+    [/^(\d+) cards? (?:are|is) due for review$/, '$1张闪卡待复习'], [/^(\d+) done · (\d+) left$/, '已完成$1 · 剩余$2'],
     [/^(\d+) days?$/, '$1天'], [/^(\d+) mo$/, '$1个月'], [/^Content quiz \((\d+)\)$/, '内容测验（$1）'],
     [/^Show the (\d+) words in this sentence$/, '显示本句中的$1个单词'],
     [/^(.+) · choose the meaning$/, '$1 · 选择正确的意思'], [/^All (\d+) questions practised$/, '全部$1道题已练习'],

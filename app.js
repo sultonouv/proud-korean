@@ -29,6 +29,9 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 // Applied once at start (changing it reloads the app).
 const TLANG = ['uz', 'vi', 'zh'].includes(S.settings.tlang) ? S.settings.tlang : 'en';
 const TL_LABEL = (window.LANG_NAMES || { en: 'English' })[TLANG] || 'Translation';
+// "English" in English interface sentences: the translation language when the interface is English
+const IS_DESKTOP = /Electron/i.test(navigator.userAgent);
+const TLN = (window.UILANG || 'en') === 'en' ? TL_LABEL : 'English';
 (() => {
   const UZ = window.TL || {}, FIX = window.EN_FIX || {};
   if (TLANG === 'en' ? !Object.keys(FIX).length : !Object.keys(UZ).length) return;
@@ -178,7 +181,7 @@ function review(ko, q) { // q: 0 again, 1 hard, 2 good, 3 easy
   if (q === 0) { c.reps = 0; c.ivl = 0; c.lapses++; c.ease = Math.max(1.3, c.ease - 0.2); c.due = today(); }
   else {
     c.reps++;
-    if (c.reps === 1) c.ivl = q === 3 ? 4 : q === 1 ? 1 : 1;
+    if (c.reps === 1) c.ivl = q === 3 ? 4 : q === 2 ? 2 : 1;
     else if (c.reps === 2) c.ivl = q === 1 ? 3 : q === 3 ? 8 : 6;
     else c.ivl = Math.max(c.ivl + 1, Math.round(c.ivl * c.ease * (q === 1 ? 0.8 : q === 3 ? 1.3 : 1)));
     c.ease = Math.max(1.3, c.ease + (q === 1 ? -0.15 : q === 3 ? 0.15 : 0));
@@ -227,7 +230,7 @@ routes.home = v => {
       <img class="cover" src="${img(1)}" alt="Book cover of 자랑스러운 한국인">
       <div class="home-title">
         <h1 aria-label="자랑스러운 한국인">${wongo('자랑스러운 한국인', 'title')}</h1>
-        <p class="lede">Your study copy of the naturalization booklet. Read each page with English beside it, learn every word, and practise the interview out loud.</p>
+        <p class="lede">Your study copy of the naturalization booklet. Read each page with ${TLN} beside it, learn every word, and practise the interview out loud.</p>
         ${countdown ? `<p class="countdown">${countdown}</p>` : ''}
         <div class="row">${last ? `<a class="btn primary" href="#lesson/${last.n}/${S.last.p}">${ic('book')} Continue ${lessonLabel(last)}, page ${S.last.p}</a>` : `<a class="btn primary" href="#lesson/0">${ic('book')} Start the book</a>`}<a class="btn" href="#interview/mock">${ic('mic')} Mock interview</a></div>
       </div>
@@ -450,6 +453,7 @@ routes.lesson = (v, n, p) => {
     if (tab === 'text') { drawText(); ts.scrollTop = 0; }
   });
   function drawText() {
+    stopSpeech();
     if (!link) link = linkBook(viewer, ts);
     const P = L.pages.find(x => x.p === curPage);
     const lines = P ? P.lines : [];
@@ -488,7 +492,7 @@ routes.lesson = (v, n, p) => {
   }
   function drawQuiz() { ts.className = 'text-scroll'; runQuiz(ts, lessonQuizItems(L), { title: `${lessonLabel(L)} quiz`, onFinish: pct => { S.quizBest[L.n] = Math.max(S.quizBest[L.n] || 0, pct); save(); } }); }
   function draw() { $('.split', v).classList.toggle('no-book', tab !== 'text'); $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); ({ text: drawText, words: drawWords, quiz: drawQuiz, about: drawAbout })[tab](); ts.scrollTop = 0; }
-  $$('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
+  $$('.tabs button').forEach(b => b.onclick = () => { stopSpeech(); tab = b.dataset.t; draw(); });
   $('#done').onclick = () => { S.done[L.n] = !S.done[L.n]; if (S.done[L.n]) logStudy(5); save(); const b = $('#done'); b.innerHTML = S.done[L.n] ? `${ic('check')}<span class="lbl"> Completed</span><span class="lbl-s"> Done</span>` : `${ic('check')}<span class="lbl"> Mark complete</span><span class="lbl-s"> Done?</span>`; b.classList.toggle('primary', !!S.done[L.n]); toast(S.done[L.n] ? 'Lesson marked complete. 잘했어요!' : 'Marked as not complete'); };
   onKeys(e => { if (tab === 'quiz') return; if (e.key === 'ArrowRight' || e.key === 'PageDown') { viewer.next(); e.preventDefault(); } if (e.key === 'ArrowLeft' || e.key === 'PageUp') { viewer.prev(); e.preventDefault(); } });
   const prev = cleanup; cleanup = () => { viewer.destroy(); prev && prev(); };
@@ -527,7 +531,7 @@ function bindWordTable(root) {
 /* ---------- WORD LIST ---------- */
 routes.words = v => {
   const f = Object.assign({ q: '', lesson: 'all', filter: 'all' }, routes.words.f || {});
-  v.innerHTML = `<div class="page"><h1>Word list <span class="ko muted">단어장</span></h1><p class="sub">Every word from the book (${B.words.length} words) with English and romanization. Tap ▶ to hear it, ☆ to star it, and tap a word for an example sentence. <span class="keydot"></span>marks words important for the interview.</p>
+  v.innerHTML = `<div class="page"><h1>Word list <span class="ko muted">단어장</span></h1><p class="sub">Every word from the book (${B.words.length} words) with ${TLN} and romanization. Tap ▶ to hear it, ☆ to star it, and tap a word for an example sentence. <span class="keydot"></span>marks words important for the interview.</p>
     <div class="row" style="margin-bottom:14px"><input type="search" id="q" placeholder="Search Korean or English…" style="flex:1;min-width:220px" value="${esc(f.q)}">
     <select id="les"><option value="all">All lessons</option>${B.lessons.map(L => `<option value="${L.n}" ${String(L.n) === f.lesson ? 'selected' : ''}>${lessonLabel(L)}: ${esc(L.en)}</option>`).join('')}</select>
     <div class="chip-select row" style="gap:6px">${[['all', 'All'], ['key', '● Key words'], ['star', '★ Starred'], ['new', 'Not studied'], ['learning', 'Learning'], ['mastered', 'Mastered']].map(([k, l]) => `<button data-f="${k}" class="${f.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
@@ -568,8 +572,8 @@ function cardsHome(v) {
   const due = dueCount();
   const deckRow = (id, title, sub, list) => { const d = list.filter(w => isDue(w.ko)).length, n = list.filter(w => !S.srs[w.ko]).length, m = list.filter(w => level(w.ko) === 'mastered').length; return `<a class="card tile deck" href="#cards/${id}"><div class="row"><div style="flex:1;min-width:0"><div class="t-ko">${title}</div><div class="t-en">${sub}</div></div><div style="text-align:right;font-size:13px">${d ? `<span class="pill red">${d} due</span> ` : ''}<span class="pill">${n} new</span> <span class="pill green">${m} mastered</span><div class="muted" style="margin-top:4px">${list.length} words</div></div></div></a>`; };
   v.innerHTML = `<div class="page"><h1>Flashcards <span class="ko muted">플래시카드</span></h1>
-    <p class="sub">Korean on one side, English on the other. Rate how well you knew each word and the app brings it back at the right time (spaced repetition). New words per session: ${S.settings.newPerDay} (change in Settings).</p>
-    <div class="card row" style="margin-bottom:18px"><div style="flex:1"><div style="font-size:20px;font-weight:700">${due ? `${due} cards are due for review` : 'Nothing due right now'}</div><div class="muted">${due ? 'Review due cards every day to keep words in long-term memory.' : 'Learn some new words. The key interview words are the best place to start.'}</div></div>
+    <p class="sub">Korean on one side, ${TLN} on the other. Rate how well you knew each word and the app brings it back at the right time (spaced repetition). New words per session: ${S.settings.newPerDay} (change in Settings).</p>
+    <div class="card row" style="margin-bottom:18px"><div style="flex:1"><div style="font-size:20px;font-weight:700">${due ? (due === 1 ? '1 card is due for review' : `${due} cards are due for review`) : 'Nothing due right now'}</div><div class="muted">${due ? 'Review due cards every day to keep words in long-term memory.' : 'Learn some new words. The key interview words are the best place to start.'}</div></div>
       <div class="chip-select row" style="gap:6px"><span class="muted" style="font-size:13px">Front side:</span><button data-dir="ko-en" class="${S.settings.dir === 'ko-en' ? 'on' : ''}">Korean</button><button data-dir="en-ko" class="${S.settings.dir === 'en-ko' ? 'on' : ''}">${TL_LABEL}</button><button data-dir="mix" class="${S.settings.dir === 'mix' ? 'on' : ''}">Mixed</button></div>
       ${due ? '<a class="btn primary" href="#cards/due">Review due cards</a>' : `<a class="btn primary" href="#cards/key">Start: key interview words (${Math.min(S.settings.newPerDay, deckWords('key').filter(w => !S.srs[w.ko]).length)} new)</a>`}</div>
     <div class="grid g2">${deckRow('key', '● Key interview words', 'The most important words from every lesson', deckWords('key'))}${deckRow('star', '★ My starred words', 'Words you starred in the word list', deckWords('star'))}${deckRow('all', 'All words', 'The whole book, in lesson order', B.words)}</div>
@@ -585,7 +589,7 @@ function runCards(v, words, deck) {
   let practice = false;
   if (!words.length) { v.innerHTML = `<div class="page"><div class="empty">No words in this deck yet.</div><div class="row" style="justify-content:center"><a class="btn primary" href="#words">Open the word list</a><a class="btn" href="#cards">Back to decks</a></div></div>`; return; }
   if (!queue.length) { practice = true; queue = shuffle(words).slice(0, 30); }
-  const total = queue.length; let doneN = 0, flipped = false, revealed = false, shownAt = 0, cur = null, again = 0;
+  const total = queue.length; let doneN = 0, flipped = false, revealed = false, shownAt = 0, cur = null; const againSet = new Set();
   const title = deck === 'due' ? 'Due cards' : deck === 'key' ? 'Key words' : deck === 'star' ? 'Starred words' : deck === 'all' ? 'All words' : deck === 'custom' ? 'Selected words' : (() => { const L = lessonByN(+deck.slice(7)); return L ? `${lessonLabel(L)} words` : 'Cards'; })();
   v.innerHTML = `<div class="page fc-wrap"><div class="row"><a class="btn small" href="#cards">‹ Decks</a><h1 style="font-size:20px;margin:0">${esc(title)}</h1><span style="flex:1"></span><span class="muted" id="prog"></span></div>
     ${practice ? '<p class="pill amber" style="margin-top:10px">Nothing due or new here, so this is free practice. Ratings still update the schedule.</p>' : ''}
@@ -593,7 +597,8 @@ function runCards(v, words, deck) {
     <div id="stage"></div></div>`;
   function next() {
     if (!queue.length) {
-      $('#stage').innerHTML = `<div class="card" style="text-align:center;margin-top:30px;padding:40px"><div style="font-size:40px">🎉</div><h2 style="margin:8px 0">Session complete!</h2><p class="muted">${doneN} cards reviewed${again ? `, ${again} needed another try` : ''}. ${dueCount() ? `${dueCount()} still due in other decks.` : 'Come back tomorrow for your next reviews.'}</p><div class="row" style="justify-content:center"><a class="btn primary" href="#cards">Back to decks</a><button class="btn" id="more">Study more</button></div></div>`;
+      $('#stage').innerHTML = `<div class="card" style="text-align:center;margin-top:30px;padding:40px"><div style="font-size:40px">🎉</div><h2 style="margin:8px 0">Session complete!</h2><p class="muted">${doneN} cards reviewed${againSet.size ? `, ${againSet.size} needed another try` : ''}. ${dueCount() ? `${dueCount()} still due in other decks.` : 'Come back tomorrow for your next reviews.'}</p><div class="row" style="justify-content:center"><a class="btn primary" href="#cards">Back to decks</a><button class="btn" id="more">Study more</button></div></div>`;
+      $('#prog').textContent = `${doneN} done · 0 left`; $('#pbar').style.width = '100%';
       $('#more').onclick = () => render(); updateBadge(); return;
     }
     cur = queue.shift(); flipped = false; revealed = false; shownAt = Date.now();
@@ -614,7 +619,7 @@ function runCards(v, words, deck) {
     $('#pbar').style.width = (doneN / Math.max(1, total) * 100) + '%';
     if (front === 'ko' && S.settings.autoplay) speak(cur.ko);
   }
-  function preview(ko, q) { const c = S.srs[ko] ? { ...S.srs[ko] } : { ease: 2.5, ivl: 0, reps: 0 }; const reps = c.reps + 1; let ivl = reps === 1 ? (q === 3 ? 4 : 1) : reps === 2 ? (q === 1 ? 3 : q === 3 ? 8 : 6) : Math.max(c.ivl + 1, Math.round(c.ivl * c.ease * (q === 1 ? .8 : q === 3 ? 1.3 : 1))); return ivl === 1 ? '1 day' : ivl < 31 ? ivl + ' days' : Math.round(ivl / 30) + ' mo'; }
+  function preview(ko, q) { const c = S.srs[ko] ? { ...S.srs[ko] } : { ease: 2.5, ivl: 0, reps: 0 }; const reps = c.reps + 1; let ivl = reps === 1 ? (q === 3 ? 4 : q === 2 ? 2 : 1) : reps === 2 ? (q === 1 ? 3 : q === 3 ? 8 : 6) : Math.max(c.ivl + 1, Math.round(c.ivl * c.ease * (q === 1 ? .8 : q === 3 ? 1.3 : 1))); return ivl === 1 ? '1 day' : ivl < 31 ? ivl + ' days' : Math.round(ivl / 30) + ' mo'; }
   function flip() { flipped = !flipped; $('#flash').classList.toggle('flipped', flipped); if (flipped) { revealed = true; $('#rate').style.visibility = 'visible'; } }
   function rate(q) {
     // once the answer has been seen the rating buttons always work, even if the card was tapped back to the front;
@@ -622,8 +627,8 @@ function runCards(v, words, deck) {
     if (!revealed || Date.now() - shownAt < 400) return;
     revealed = false;
     if (!S.srs[cur.ko]) S.srs[cur.ko] = { ease: 2.5, ivl: 0, reps: 0, lapses: 0, due: today(), first: today() };
-    review(cur.ko, q); doneN++;
-    if (q === 0) { again++; queue.splice(Math.min(3, queue.length), 0, cur); }
+    review(cur.ko, q);
+    if (q === 0) { againSet.add(cur.ko); queue.splice(Math.min(3, queue.length), 0, cur); } else doneN++;
     next();
   }
   onKeys(e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } else if (/^[1-4]$/.test(e.key)) rate(+e.key - 1); else if (e.key.toLowerCase() === 'p' && cur) speak(cur.ko); });
@@ -635,7 +640,8 @@ function lessonQuizItems(L) { return L.quiz.map(q => ({ ko: q.ko, en: q.en, opts
 function vocabQuizItems(words, n, dir) {
   const pool = shuffle(words).slice(0, n);
   return pool.map(w => {
-    const distract = shuffle(B.words.filter(x => x.ko !== w.ko && x.en !== w.en)).slice(0, 3);
+    const near = x => (w.ex && w.ex[0] && w.ex[0].includes(x.ko)) || (x.ex && x.ex[0] && x.ex[0].includes(w.ko)) || x.ko.includes(w.ko) || w.ko.includes(x.ko);
+    const distract = shuffle(B.words.filter(x => x.ko !== w.ko && x.en !== w.en && !near(x))).slice(0, 3);
     const d = dir === 'en-ko' || (dir === 'mix' && Math.random() < .5);
     return d ? { ko: w.en, en: 'Choose the Korean word', isEn: true, say: null, opts: shuffle([{ ko: w.ko, en: romanize(w.ko), ok: true }, ...distract.map(x => ({ ko: x.ko, en: romanize(x.ko) }))]) }
       : { ko: w.ko, en: romanize(w.ko) + ' · choose the meaning', say: w.ko, opts: shuffle([{ ko: w.en, ok: true, en: '' }, ...distract.map(x => ({ ko: x.en, en: '' }))]), word: w.ko };
@@ -675,7 +681,7 @@ function runQuiz(root, items, { title, onFinish }) {
 routes.quiz = (v, kind, arg) => {
   if (kind === 'lesson') { const L = lessonByN(+arg); v.innerHTML = '<div class="page" id="qz"></div>'; return runQuiz($('#qz'), lessonQuizItems(L), { title: `${lessonLabel(L)} quiz`, onFinish: p => { S.quizBest[L.n] = Math.max(S.quizBest[L.n] || 0, p); save(); } }); }
   if (kind === 'mixed') { const all = B.lessons.flatMap(L => lessonQuizItems(L)); v.innerHTML = '<div class="page" id="qz"></div>'; return runQuiz($('#qz'), shuffle(all).slice(0, 20), { title: 'Mixed book quiz' }); }
-  if (kind === 'vocab') { const src = arg === 'key' ? B.words.filter(w => w.key) : arg === 'studied' ? B.words.filter(w => S.srs[w.ko]) : arg && arg.startsWith('lesson-') ? deckWords(arg) : B.words; v.innerHTML = '<div class="page" id="qz"></div>'; if (src.length < 4) { $('#qz').innerHTML = '<div class="empty">Not enough words yet. Study some flashcards first.</div>'; return; } return runQuiz($('#qz'), vocabQuizItems(src, 20, S.settings.dir), { title: 'Vocabulary quiz' }); }
+  if (kind === 'vocab') { const src = arg === 'key' ? B.words.filter(w => w.key) : arg === 'studied' ? B.words.filter(w => S.srs[w.ko]) : arg && arg.startsWith('lesson-') ? deckWords(arg) : B.words; v.innerHTML = '<div class="page" id="qz"></div>'; if (src.length < 4) { $('#qz').innerHTML = '<div class="empty">Not enough words yet. Study some flashcards first.</div><div class="row" style="justify-content:center"><a class="btn primary" href="#cards">Open flashcards</a><a class="btn" href="#quiz">Back to quizzes</a></div>'; return; } return runQuiz($('#qz'), vocabQuizItems(src, 20, S.settings.dir), { title: 'Vocabulary quiz' }); }
   v.innerHTML = `<div class="page"><h1>Quizzes <span class="ko muted">퀴즈</span></h1><p class="sub">Multiple-choice questions about the content of each lesson, and vocabulary quizzes. Use keys <span class="kbd">1</span>–<span class="kbd">4</span> to answer and <span class="kbd">Enter</span> for next.</p>
     <div class="grid g3"><a class="card tile" href="#quiz/mixed"><div class="ic-wrap">${ic('shuffle')}</div><div class="t-ko">Mixed book quiz</div><div class="t-en">20 random questions from all lessons</div></a>
     <a class="card tile" href="#quiz/vocab/key"><div class="ic-wrap red">${ic('target')}</div><div class="t-ko">Key-word quiz</div><div class="t-en">20 important interview words</div></a>
@@ -693,7 +699,7 @@ routes.interview = (v, mode, catId) => {
   v.innerHTML = `<div class="page"><h1>Interview practice <span class="ko muted">면접 연습</span></h1>
     <p class="sub">Based on the official interviewer training material. In the real interview you answer 5 questions in each of the three knowledge areas, read a passage aloud, and sing the anthem. Answer out loud in Korean, then check the model answer.</p>
     <div class="grid g3" style="margin-bottom:14px">
-      <a class="card lesson-card" style="display:block;border-color:var(--red)" href="#interview/mock"><div class="ic-wrap red">${ic('mic')}</div><div class="t-ko">Mock interview</div><div class="t-en">The full format: reading + 5 questions from each area + anthem, with a timer. The questions are read aloud in Korean like a real interviewer.</div></a>
+      <a class="card tile" style="border-color:var(--red)" href="#interview/mock"><div class="ic-wrap red">${ic('mic')}</div><div class="t-ko">Mock interview</div><div class="t-en">The full format: reading + 5 questions from each area + anthem, with a timer. The questions are read aloud in Korean like a real interviewer.</div></a>
       <a class="card tile" href="#interview/reading"><div class="ic-wrap">${ic('book')}</div><div class="t-ko">Reading aloud practice</div><div class="t-en">A random passage from the book to read aloud, as in the Korean-ability test.</div></a>
       <a class="card tile" href="#interview/practice/all"><div class="ic-wrap amber">${ic('shuffle')}</div><div class="t-ko">All questions, shuffled</div><div class="t-en">Practise every question in random order.</div></a>
     </div>
@@ -720,7 +726,7 @@ function ivPractice(v, catId) {
       <div class="card" style="margin-top:14px;padding:26px"><div class="iv-q">${esc(it.qko)}</div><div class="muted" style="margin-top:6px">${esc(it.qen)}</div>
       <div class="row" style="margin-top:14px"><button class="btn small" data-say="${esc(it.qko)}" data-voice="m">${ic('volume')} Hear the question</button><span class="muted" style="font-size:13px">Answer out loud in Korean first, then reveal.</span></div>
       <div id="ans"></div></div>
-      <div class="row" style="justify-content:center;margin-top:16px" id="ctl"><button class="btn primary" id="rev">Show model answer <span class="kbd" style="color:#fff;border-color:#fff8">Space</span></button></div></div>`;
+      <div class="row" style="justify-content:center;margin-top:16px" id="ctl"><button class="btn primary" id="rev">Show model answer <span class="kbd" style="color:#fff;border-color:#fff8;background:transparent">Space</span></button></div></div>`;
     $('#rev').onclick = reveal; setTimeout(() => speak(it.qko, 1, null, 'm'), 250);
   }
   function reveal() {
@@ -734,9 +740,10 @@ function ivPractice(v, catId) {
   draw();
 }
 function randomPassage() {
-  const pages = B.lessons.filter(L => L.n > 0).flatMap(L => L.pages.filter(p => p.lines.length >= 4).map(p => ({ L, p })));
-  const { L, p } = pages[Math.floor(Math.random() * pages.length)];
-  return { L, p, lines: p.lines.slice(0, 6) };
+  const sentence = l => !/^\d+\.\s/.test(l[0]) && /[.?!。]$|[다요죠까]$/.test(l[0].trim());
+  const pages = B.lessons.filter(L => L.n > 0).flatMap(L => L.pages.map(p => ({ L, p, lines: p.lines.filter(sentence) })).filter(x => x.lines.length >= 4));
+  const { L, p, lines } = pages[Math.floor(Math.random() * pages.length)];
+  return { L, p, lines: lines.slice(0, 6) };
 }
 function readingPractice(v) {
   const { L, p, lines } = randomPassage();
@@ -780,7 +787,7 @@ function mockInterview(v) {
       return;
     }
     if (st.type === 'q') {
-      v.innerHTML = `<div class="page q-card">${head(st.c.ko)}<div class="card" style="padding:26px"><div class="iv-q">${esc(st.it.qko)}</div><button class="btn small ghost" id="qen-show" style="margin-top:6px">Show English</button><div class="muted" id="qen" style="margin-top:6px" hidden>${esc(st.it.qen)}</div><div class="row" style="margin-top:12px"><button class="btn small" data-say="${esc(st.it.qko)}" data-voice="m">${ic('repeat')} Repeat question</button><span class="muted" style="font-size:13px">"<span class="ko">다시 한번 말씀해 주시겠습니까?</span>" = "Could you say that again?"</span></div><div id="ans"></div></div>
+      v.innerHTML = `<div class="page q-card">${head(st.c.ko)}<div class="card" style="padding:26px"><div class="iv-q">${esc(st.it.qko)}</div><button class="btn small ghost" id="qen-show" style="margin-top:6px">Show ${TLN}</button><div class="muted" id="qen" style="margin-top:6px" hidden>${esc(st.it.qen)}</div><div class="row" style="margin-top:12px"><button class="btn small" data-say="${esc(st.it.qko)}" data-voice="m">${ic('repeat')} Repeat question</button><span class="muted" style="font-size:13px">"<span class="ko">다시 한번 말씀해 주시겠습니까?</span>" = "Could you say that again?"</span></div><div id="ans"></div></div>
         <div class="row" style="justify-content:center;margin-top:14px" id="ctl"><button class="btn primary" id="rev">Show model answer</button></div></div>`;
       $('#qen-show').onclick = e => { $('#qen').hidden = false; e.target.remove(); };
       setTimeout(() => speak(st.it.qko, 1, null, 'm'), 300);
@@ -888,7 +895,7 @@ routes.anthem = v => {
 /* ---------- WHOLE BOOK ---------- */
 routes.book = (v, p) => {
   const pages = Array.from({ length: B.totalPages }, (_, i) => i + 1);
-  const start = (p ? +p : (S.bookPage || 1)) - 1;
+  const start = Math.min(B.totalPages, Math.max(1, Math.floor(+(p || S.bookPage || 1)) || 1)) - 1;
   v.innerHTML = `<div class="split"><section class="book-pane" id="bp" style="flex:2 1 66%"></section><div class="splitter" title="Drag to resize. Double-click to reset."></div><section class="text-pane" style="flex:1 1 34%"><div class="pane-head"><div class="title">Whole book <span class="ko muted">책 전체</span></div></div><div class="text-scroll" id="info"></div></section></div>`;
   let link = null;
   const viewer = bookViewer($('#bp'), pages, start, pg => {
@@ -944,7 +951,7 @@ routes.settings = v => {
     <h2>Your progress data</h2>
     <div class="card"><p class="muted" style="margin-top:0">Progress is saved on this computer automatically. You can back it up or move it to another computer.</p>
       <div class="row"><button class="btn" id="exp">Export backup</button><label class="btn">Import backup<input type="file" id="imp" accept=".json" style="display:none"></label><span style="flex:1"></span><button class="btn" id="reset" style="color:var(--red)">Reset all progress</button></div></div>
-    <h2>About this app and the book</h2><div class="card notice">${NOTICE_HTML}</div><h2>Licenses</h2><div class="card" style="font-size:14px;line-height:1.6"><p style="margin-top:0">This app is built with open-source software and fonts. Their license texts, and this notice, are in the <b>licenses</b> folder where the app is installed.</p><ul style="margin:0;padding-left:20px"><li>Electron and Chromium: MIT License and the Chromium licenses</li><li>Pretendard font: SIL Open Font License 1.1</li><li>Gowun Batang font: SIL Open Font License 1.1</li><li>CosyVoice3 (Fun-CosyVoice3-0.5B) text-to-speech, used to record the woman's voice: Apache License 2.0</li><li>Qwen3-TTS 1.7B text-to-speech, used to record the man's voice: Apache License 2.0</li><li>Lucide icons: ISC License</li></ul></div><h2>Keyboard shortcuts</h2><div class="card muted" style="font-size:14px"><span class="kbd">←</span><span class="kbd">→</span> turn pages, <span class="kbd">Space</span> flip card, <span class="kbd">1</span>–<span class="kbd">4</span> rate/answer, <span class="kbd">F11</span> full screen.</div></div>`;
+    <h2>About this app and the book</h2><div class="card notice">${NOTICE_HTML}</div><h2>Licenses</h2><div class="card" style="font-size:14px;line-height:1.6"><p style="margin-top:0">This app is built with open-source software and fonts. ${IS_DESKTOP ? 'Their license texts, and this notice, are in the <b>licenses</b> folder where the app is installed.' : 'Their license texts, and this notice, are in the <a href="licenses/NOTICE.txt" target="_blank">licenses</a> folder of this site.'}</p><ul style="margin:0;padding-left:20px">${IS_DESKTOP ? '<li>Electron and Chromium: MIT License and the Chromium licenses</li>' : ''}<li>Pretendard font: SIL Open Font License 1.1</li><li>Gowun Batang font: SIL Open Font License 1.1</li><li>CosyVoice3 (Fun-CosyVoice3-0.5B) text-to-speech, used to record the woman's voice: Apache License 2.0</li><li>Qwen3-TTS 1.7B text-to-speech, used to record the man's voice: Apache License 2.0</li><li>Lucide icons: ISC License</li></ul></div><h2>Keyboard shortcuts</h2><div class="card muted" style="font-size:14px"><span class="kbd">←</span><span class="kbd">→</span> turn pages, <span class="kbd">Space</span> flip card, <span class="kbd">1</span>–<span class="kbd">4</span> rate/answer${IS_DESKTOP ? ', <span class="kbd">F11</span> full screen' : ''}.</div></div>`;
   if (window.PWA) {
     const stEl = $('#offst'); PWA.savedCount().then(n => { if (n) stEl.textContent = `${n} files saved on this device.`; });
     const run = async voices => {
@@ -958,7 +965,7 @@ routes.settings = v => {
   $('#theme').value = st.theme;
   if (LEGACY_AUDIO || HAVE_VOICES.length === 1) { $('#vc').disabled = true; $('#vc').title = 'The second voice comes in the next update'; if (HAVE_VOICES.length === 1) st.voice = HAVE_VOICES[0]; }
   $('#vc').value = VOICES[st.voice] ? st.voice : 'cosy'; $('#vc').onchange = e => { st.voice = e.target.value; save(); };
-  $('#theme').onchange = e => { st.theme = e.target.value; save(); applySettings(); };
+  $('#theme').onchange = e => { st.theme = e.target.value; save(); applySettings(); themeIcon(); };
   $('#fs').oninput = e => { st.fontSize = +e.target.value; $('#fsv').textContent = st.fontSize + 'px'; save(); applySettings(); };
   $('#rom').onchange = e => { st.romanize = e.target.checked; save(); };
   $('#en').onchange = e => { st.showEn = e.target.checked; save(); };
@@ -994,7 +1001,7 @@ $$('#sidebar a[data-ic]').forEach(a => { const t = $('span', a); const name = t 
   addEventListener('hashchange', mark); mark();
 })();
 function themeIcon() { $('#theme-toggle').innerHTML = ic(S.settings.theme === 'dark' ? 'sun' : 'moon'); }
-$('#theme-toggle').onclick = () => { S.settings.theme = S.settings.theme === 'dark' ? 'light' : 'dark'; save(); applySettings(); themeIcon(); };
+$('#theme-toggle').onclick = () => { S.settings.theme = S.settings.theme === 'dark' ? 'light' : 'dark'; save(); applySettings(); themeIcon(); const t = document.getElementById('theme'); if (t) t.value = S.settings.theme; };
 themeIcon();
 /* ---------- ownership notice ---------- */
 const NOTICE_HTML = `<p><b>This is an unofficial study aid.</b> The book <span class="ko">「자랑스러운 한국인」</span> (6th edition, September 2020) is published by the Nationality Division of the Ministry of Justice of the Republic of Korea (<span class="ko">법무부 국적과</span>). All rights in the book, including its text, illustrations and page images, belong to the Ministry of Justice and the book's other rights holders. The same applies to the interviewer training material behind the interview questions.</p>

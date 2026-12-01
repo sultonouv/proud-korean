@@ -2,6 +2,7 @@
    T: exact strings. P: [pattern, replacement] for text with numbers or names. tr: translate another piece (for nested use). */
 window.UI_PACK = tr => {
   const T = {
+    "A new version of the app is ready.": "Đã có phiên bản mới của ứng dụng.", "Reload": "Tải lại",
     "Nothing due right now": "Hiện chưa có thẻ cần ôn",
     "Learn some new words. The key interview words are the best place to start.": "Hãy học vài từ mới. Tốt nhất nên bắt đầu với các từ khóa phỏng vấn.",
     "Flashcards due today. All caught up": "Thẻ cần ôn hôm nay. Đã ôn xong hết",
@@ -223,7 +224,7 @@ window.UI_PACK = tr => {
     [/^＋ Add all (\d+) new words to my review deck$/, '＋ Thêm cả $1 từ mới vào bộ thẻ ôn tập'],
     [/^Every word from the book \((\d+) words\) with English and romanization\. Tap ▶ to hear it, ☆ to star it, and tap a word for an example sentence\.$/,
       'Toàn bộ từ vựng trong sách ($1 từ) kèm bản dịch và phiên âm La-tinh. Nhấn ▶ để nghe, ☆ để đánh dấu sao, nhấn vào từ để xem câu ví dụ.'],
-    [/^(\d+) cards are due for review$/, '$1 thẻ cần ôn'], [/^(\d+) done · (\d+) left$/, 'Xong $1 · còn $2'],
+    [/^(\d+) cards? (?:are|is) due for review$/, '$1 thẻ cần ôn'], [/^(\d+) done · (\d+) left$/, 'Xong $1 · còn $2'],
     [/^(\d+) days?$/, '$1 ngày'], [/^(\d+) mo$/, '$1 tháng'], [/^Content quiz \((\d+)\)$/, 'Kiểm tra nội dung ($1)'],
     [/^Show the (\d+) words in this sentence$/, 'Xem $1 từ trong câu này'],
     [/^(.+) · choose the meaning$/, '$1 · chọn nghĩa đúng'], [/^All (\d+) questions practised$/, 'Đã luyện cả $1 câu hỏi'],

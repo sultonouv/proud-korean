@@ -1,7 +1,16 @@
 /* Web and phone build only: offline support and "Save for offline use". */
 (() => {
   if (!('serviceWorker' in navigator) || !/^https?:/.test(location.protocol)) return;
-  navigator.serviceWorker.register('sw.js');
+  // a new release installs in the background; once it takes over, offer a reload so the new version shows now
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg => { reg.update().catch(() => {}); setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || document.getElementById('update-bar')) return;
+    const bar = document.createElement('div'); bar.id = 'update-bar';
+    bar.innerHTML = '<span>A new version of the app is ready.</span> <button class="btn small primary" type="button">Reload</button>';
+    bar.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild(bar);
+  });
   const all = () => {
     const files = [];
     for (let p = 1; p <= (window.BOOK ? window.BOOK.totalPages : 118); p++) files.push(`pages/${String(p).padStart(3, '0')}.jpg`);
