@@ -823,9 +823,14 @@ routes.anthem = v => {
       <div class="row" style="margin-top:10px"><button class="btn icon" id="ap-play" title="Play">${ic('play')}</button><input type="range" id="ap-pos" min="0" max="1000" value="0" style="flex:1" aria-label="Position"><span class="muted" id="ap-time" style="font-size:13px;min-width:86px;text-align:right">0:00</span></div>
       <p class="muted" style="margin:8px 0 0;font-size:13px">Listen with singing first to learn the melody, then choose music only and sing yourself. The verse being sung is highlighted below; press a verse's Sing button to jump to it.</p></div>
     <div class="row" style="margin-bottom:14px"><button class="btn primary" id="all">${ic('play')} Read all verses</button><button class="btn" id="hideK">Test me: hide lyrics</button><a class="btn" href="#lesson/5/35">Open book page 35</a></div>
-    <div id="vs">${ANTHEM.map((x, i) => verse(`${i + 1}절 · Verse ${i + 1}`, x) + verse('후렴 · Chorus', CHORUS, 'chorus')).join('')}</div>
+    <div class="toolbar" style="margin-bottom:12px"><label class="switch"><input type="checkbox" id="an-tr" ${S.settings.showEn ? 'checked' : ''}> ${TLANG === 'en' ? 'English' : TLANG === 'uz' ? "O'zbekcha" : 'Translation'}</label><label class="switch"><input type="checkbox" id="an-rom" ${S.settings.romanize ? 'checked' : ''}> Romanization</label></div>
+    <div id="vs" class="${S.settings.showEn ? '' : 'hide-en'}${S.settings.romanize ? '' : ' hide-rom'}">${ANTHEM.map((x, i) => verse(`${i + 1}절 · Verse ${i + 1}`, x) + verse('후렴 · Chorus', CHORUS, 'chorus')).join('')}</div>
     <div class="card"><b>Tip.</b> <span class="muted">Listen and Slowly read the words so you learn the pronunciation. The official recording above has the melody and rhythm. Stand straight, face forward, and sing with energy (<span class="ko">힘차게</span>).</span></div></div>`;
   // official recording: anthem/choir.ogg and anthem/inst.ogg; window.ANTHEM_TIMES = { choir: [8 start times], inst: [...] } (verse, chorus, verse, chorus, ...)
+  // translation and romanization switches: the same settings as the lesson text (translation off = blurred, tap a line to reveal it)
+  $('#an-tr').onchange = e => { S.settings.showEn = e.target.checked; save(); $('#vs').classList.toggle('hide-en', !e.target.checked); $$('#vs .e.show').forEach(x => x.classList.remove('show')); };
+  $('#an-rom').onchange = e => { S.settings.romanize = e.target.checked; save(); $('#vs').classList.toggle('hide-rom', !e.target.checked); };
+  $('#vs').addEventListener('click', e => { const x = e.target.closest('.e'); if (x && $('#vs').classList.contains('hide-en')) x.classList.toggle('show'); });
   const T = window.ANTHEM_TIMES || {}, au = new Audio(); let rec = 'choir';
   const cards = $$('#vs .verse'), fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   const load = r => { const t = au.currentTime, playing = !au.paused; rec = r; au.src = `anthem/${r}.ogg`; au.currentTime = t; if (playing) au.play(); $$('[data-rec]').forEach(b => b.classList.toggle('primary', b.dataset.rec === r)); };

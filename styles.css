@@ -728,3 +728,9 @@ body.hl-off .hl-svg{display:none}
 /* phones: no double-tap zoom or tap delay on the flashcard and rating buttons; hover lift only with a real mouse */
 .flash,.rate button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 @media (hover:none){.rate button:hover{transform:none;box-shadow:var(--shadow-sm)}.rate .again:hover,.rate .hard:hover,.rate .good:hover,.rate .easy:hover{background:var(--panel);border-color:var(--line)}.rate button:active{transform:scale(.97)}}
+
+/* anthem: translation / romanization switches */
+#vs.hide-rom .r{display:none}
+#vs.hide-en .e{filter:blur(6px);cursor:pointer;transition:filter .15s;user-select:none}
+#vs.hide-en .e.show{filter:none}
+@media (hover:hover){#vs.hide-en .e:hover{filter:none}}
