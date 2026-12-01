@@ -32,7 +32,7 @@
     "Learn": "O'rganish", "Home": "Bosh sahifa", "Lessons": "Darslar", "Whole book": "Butun kitob",
     "Practise": "Mashq", "Word list": "Lug'at", "Flashcards": "Kartochkalar", "Quizzes": "Testlar",
     "Interview": "Suhbat", "Interview practice": "Suhbat mashqi", "National anthem": "Davlat madhiyasi",
-    "Search": "Qidiruv", "Settings": "Sozlamalar", "Cards": "Kartochka", "More": "Yana", "Book": "Kitob",
+    "Search": "Qidiruv", "Settings": "Sozlamalar", "Anthem": "Madhiya", "후렴 · Chorus": "후렴 · Naqarot", "Cards": "Kartochka", "More": "Yana", "Book": "Kitob",
     "Light / dark mode": "Yorug' / qorong'i rejim", "Main": "Asosiy",
     "Home · 홈": "Bosh sahifa · 홈", "Lessons · 단원": "Darslar · 단원", "Whole book · 책 전체": "Butun kitob · 책 전체",
     "Word list · 단어장": "Lug'at · 단어장", "Flashcards · 플래시카드": "Kartochkalar · 플래시카드", "Quizzes · 퀴즈": "Testlar · 퀴즈",
@@ -258,6 +258,7 @@
       (m, a, p) => `Matnni aniq va bir maromda o'qing. So'ng namuna o'qishni tinglab, solishtiring. Manba: ${lessonTok(a)}, ${p}-sahifa.`],
     [/^What is this text about\? Answer in one or two sentences\. Translation of the passage: ([\s\S]*)$/, (m, a) => `Bu matn nima haqida? Bir-ikki gap bilan javob bering. Matn tarjimasi: ${a}`],
     [/^Source: (.+), page (\d+)\.?$/, (m, a, p) => `Manba: ${lessonTok(a)}, ${p}-sahifa.`],
+    [/^(\d+)절 · Verse (\d+)$/, '$1절 · $2-band'],
     [/^Continue (.+), page (\d+)$/, (m, a, p) => `Davom etish: ${lessonTok(a)}, ${p}-sahifa`],
     [/^(←\s*)?((?:Intro|Lesson \d+))(\s*→)?$/, (m, a, b, c) => (a || '') + lessonTok(b) + (c || '')],
     [/^The interviewer may ask a question about the passage, for example "What is this text about\?" \($/, 'Suhbatdosh matn haqida savol berishi mumkin, masalan: «Bu matn nima haqida?» ('],
@@ -274,7 +275,7 @@
     return null;
   }
 
-  const ATTRS = ['title', 'placeholder', 'aria-label'];
+  const ATTRS = ['title', 'placeholder', 'aria-label', 'data-short'];
   const done = new WeakMap();
   function fixText(n) {
     const v = n.nodeValue; if (!v || !/[A-Za-z]/.test(v)) return;
