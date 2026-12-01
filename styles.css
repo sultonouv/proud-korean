@@ -760,3 +760,7 @@ body.hl-off .hl-svg{display:none}
 .tile.deck .pill,.tile.deck .row>div:last-child>div{white-space:nowrap}
 .tile.deck .row>div:first-child{min-width:0}
 .pill.faint{opacity:.5}
+
+/* lesson quiz cards: the buttons always sit at the bottom of the card */
+.quiz-card{display:flex;flex-direction:column}
+.quiz-card>.row:last-child{margin-top:auto!important;padding-top:10px}

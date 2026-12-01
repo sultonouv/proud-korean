@@ -686,7 +686,7 @@ routes.quiz = (v, kind, arg) => {
     <div class="grid g3"><a class="card tile" href="#quiz/mixed"><div class="ic-wrap">${ic('shuffle')}</div><div class="t-ko">Mixed book quiz</div><div class="t-en">20 random questions from all lessons</div></a>
     <a class="card tile" href="#quiz/vocab/key"><div class="ic-wrap red">${ic('target')}</div><div class="t-ko">Key-word quiz</div><div class="t-en">20 important interview words</div></a>
     <a class="card tile" href="#quiz/vocab/studied"><div class="ic-wrap green">${ic('layers')}</div><div class="t-ko">My studied words</div><div class="t-en">20 words from your flashcard deck</div></a></div>
-    <h2>Lesson quizzes</h2><div class="grid g3">${B.lessons.filter(L => L.quiz.length).map(L => `<div class="card"><div class="no" style="color:var(--red);font-size:12px;font-weight:700">${lessonLabel(L)}</div><div class="ko" style="font-weight:700">${esc(L.ko.replace(/^\d+\.\s*/, ''))}</div><div class="muted" style="font-size:13px">${esc(L.en)}</div>
+    <h2>Lesson quizzes</h2><div class="grid g3">${B.lessons.filter(L => L.quiz.length).map(L => `<div class="card quiz-card"><div class="no" style="color:var(--red);font-size:12px;font-weight:700">${lessonLabel(L)}</div><div class="ko" style="font-weight:700">${esc(L.ko.replace(/^\d+\.\s*/, ''))}</div><div class="muted" style="font-size:13px">${esc(L.en)}</div>
       <div class="row" style="margin-top:10px"><a class="btn small primary" href="#quiz/lesson/${L.n}">Content quiz (${L.quiz.length})</a><a class="btn small" href="#quiz/vocab/lesson-${L.n}">Word quiz</a>${S.quizBest[L.n] != null ? `<span class="pill ${S.quizBest[L.n] >= 80 ? 'green' : 'amber'}">best ${S.quizBest[L.n]}%</span>` : ''}</div></div>`).join('')}</div></div>`;
 };
 
