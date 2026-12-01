@@ -752,3 +752,11 @@ body.hl-off .hl-svg{display:none}
 /* web: "new version" bar */
 #update-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:200;display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow-lg);border-radius:14px;padding:10px 14px;font-size:14px;max-width:calc(100% - 32px)}
 @media (max-width:760px){#update-bar{bottom:calc(72px + env(safe-area-inset-bottom))}}
+
+/* deck cards: the counts always sit at the bottom of the card, in the same order (due, new, mastered | words) */
+.tile.deck{display:flex;flex-direction:column}
+.tile.deck>.row{flex:1}
+.tile.deck .row>div:last-child{margin-top:auto}
+.tile.deck .pill,.tile.deck .row>div:last-child>div{white-space:nowrap}
+.tile.deck .row>div:first-child{min-width:0}
+.pill.faint{opacity:.5}

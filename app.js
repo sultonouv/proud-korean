@@ -570,7 +570,7 @@ routes.cards = (v, deck) => {
 };
 function cardsHome(v) {
   const due = dueCount();
-  const deckRow = (id, title, sub, list) => { const d = list.filter(w => isDue(w.ko)).length, n = list.filter(w => !S.srs[w.ko]).length, m = list.filter(w => level(w.ko) === 'mastered').length; return `<a class="card tile deck" href="#cards/${id}"><div class="row"><div style="flex:1;min-width:0"><div class="t-ko">${title}</div><div class="t-en">${sub}</div></div><div style="text-align:right;font-size:13px">${d ? `<span class="pill red">${d} due</span> ` : ''}<span class="pill">${n} new</span> <span class="pill green">${m} mastered</span><div class="muted" style="margin-top:4px">${list.length} words</div></div></div></a>`; };
+  const deckRow = (id, title, sub, list) => { const d = list.filter(w => isDue(w.ko)).length, n = list.filter(w => !S.srs[w.ko]).length, m = list.filter(w => level(w.ko) === 'mastered').length; return `<a class="card tile deck" href="#cards/${id}"><div class="row"><div style="flex:1;min-width:0"><div class="t-ko">${title}</div><div class="t-en">${sub}</div></div><div style="text-align:right;font-size:13px"><span class="pill ${d ? 'red' : 'faint'}">${d} due</span> <span class="pill">${n} new</span> <span class="pill green">${m} mastered</span><div class="muted" style="margin-top:4px">${list.length} words</div></div></div></a>`; };
   v.innerHTML = `<div class="page"><h1>Flashcards <span class="ko muted">플래시카드</span></h1>
     <p class="sub">Korean on one side, ${TLN} on the other. Rate how well you knew each word and the app brings it back at the right time (spaced repetition). New words per session: ${S.settings.newPerDay} (change in Settings).</p>
     <div class="card row" style="margin-bottom:18px"><div style="flex:1"><div style="font-size:20px;font-weight:700">${due ? (due === 1 ? '1 card is due for review' : `${due} cards are due for review`) : 'Nothing due right now'}</div><div class="muted">${due ? 'Review due cards every day to keep words in long-term memory.' : 'Learn some new words. The key interview words are the best place to start.'}</div></div>
@@ -876,18 +876,20 @@ routes.anthem = v => {
     for (let w = 0; w <= at.w; w++) { ph.k[w].classList.add('sung'); ph.r[w] && ph.r[w].classList.add('sung'); }
     if (at.i !== prevI) cards[at.i].scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
-  let raf = 0; const loop = () => { paint(); if (!au.paused) raf = requestAnimationFrame(loop); };
+  let stopAt = 0; // end of the section a Sing button started (0 = play to the end)
+  let raf = 0; const loop = () => { if (stopAt && au.currentTime >= stopAt) { au.pause(); stopAt = 0; } paint(); if (!au.paused) raf = requestAnimationFrame(loop); };
   const load = r => { const t = au.currentTime, playing = !au.paused; rec = r; au.src = `anthem/${r}.ogg`; au.currentTime = t; if (playing) au.play(); $$('[data-rec]').forEach(b => b.classList.toggle('primary', b.dataset.rec === r)); };
   load('choir');
   $$('[data-rec]').forEach(b => b.onclick = () => load(b.dataset.rec));
-  $('#ap-play').onclick = () => { stopSpeech(); au.paused ? au.play() : au.pause(); };
+  $('#ap-play').onclick = () => { stopSpeech(); stopAt = 0; au.paused ? au.play() : au.pause(); };
   au.onplay = () => { $('#ap-play').innerHTML = ic('pause'); cancelAnimationFrame(raf); loop(); };
   au.onpause = () => { $('#ap-play').innerHTML = ic('play'); paint(); };
-  $('#ap-pos').oninput = e => { if (au.duration) au.currentTime = e.target.value / 1000 * au.duration; };
+  $('#ap-pos').oninput = e => { stopAt = 0; if (au.duration) au.currentTime = e.target.value / 1000 * au.duration; };
   au.ontimeupdate = () => { if (!au.duration) return; $('#ap-pos').value = Math.round(au.currentTime / au.duration * 1000); $('#ap-time').textContent = `${fmt(au.currentTime)} / ${fmt(au.duration)}`; };
   au.onended = () => { last = 'end'; paint(); };
-  cards.forEach((c, k) => { const b = $('.sing', c); const ts = () => T[rec] || []; if (!(T.choir || []).length) { b.remove(); return; } b.onclick = () => { stopSpeech(); au.currentTime = ts()[k] || 0; au.play(); }; });
+  cards.forEach((c, k) => { const b = $('.sing', c); const ts = () => T[rec] || []; if (!(T.choir || []).length) { b.remove(); return; } b.onclick = () => { stopSpeech(); const t = ts(); au.currentTime = t[k] || 0; stopAt = t[k + 1] || (t[k] ? t[k] + ((t[1] - t[0]) || 29.7) : 0); au.play(); }; });
   const prevClean = cleanup; cleanup = () => { cancelAnimationFrame(raf); au.pause(); au.src = ''; prevClean && prevClean(); };
+  v.addEventListener('click', e => { if (e.target.closest('[data-say]')) { au.pause(); stopAt = 0; } }, true);
   $('#all').onclick = () => { au.pause(); speakSeq(ANTHEM.flatMap(x => [x.ko, CHORUS.ko]), { onLine: i => { cards.forEach(c => c.style.outline = ''); if (i >= 0) { cards[i].style.outline = '2px solid var(--blue)'; cards[i].scrollIntoView({ block: 'center', behavior: 'smooth' }); } } }); };
   $('#hideK').onclick = e => { const on = e.target.classList.toggle('primary'); $$('#vs .k, #vs .r').forEach(k => { k.style.filter = on ? 'blur(7px)' : ''; k.style.cursor = 'pointer'; k.onclick = () => k.style.filter = ''; }); };
 };
