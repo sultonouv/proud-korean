@@ -1,7 +1,7 @@
 /* Proud Korean Study: offline support.
    The app shell is cached at install. Book pages and audio are cached the first
    time they are used, or all at once from Settings > "Save for offline use". */
-const VERSION = '4.0.0-202612011326';
+const VERSION = '4.1.0-202612030217';
 const SHELL = `shell-${VERSION}`, MEDIA = 'media-v1';
 const SHELL_FILES = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'audio-index.js', 'en-fix.js', 'i18n.js', 'tl/uz.js', 'tl/vi.js', 'tl/zh.js', 'ui/uz.js', 'ui/vi.js', 'ui/zh.js', 'boxes.js', 'anthem/times.js', 'pwa.js',
   'fonts/PretendardVariable.woff2', 'fonts/GowunBatang-Regular.woff2', 'fonts/GowunBatang-Bold.woff2',
